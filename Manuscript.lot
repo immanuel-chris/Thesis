@@ -1,0 +1,32 @@
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Three-Tier Comparative Framework}}{34}{table.caption.23}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Raspberry Pi 4 Model B Specifications}}{40}{table.caption.27}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Siemens S7-1200 PLC Specifications}}{41}{table.caption.28}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Static IP Address Assignments}}{44}{table.caption.29}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Protocol Header Chain Before \footnotesize \texttt {ssl\_resp\_data}}}{49}{table.caption.32}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Required Data Placement Within ssl\_resp\_data}}{49}{table.caption.33}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces OpenPLC Settings Configuration}}{54}{table.caption.35}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Persistence Mechanisms and Verification}}{56}{table.caption.36}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces Predefined Vulnerability Summary}}{60}{table.caption.37}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Attack Chain Stage-to-MITRE ATT\&CK for ICS Mapping}}{61}{table.caption.38}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Feature Weight Categories}}{64}{table.caption.39}%
+\contentsline {table}{\numberline {3.12}{\ignorespaces Pairwise Comparisons and Null Hypotheses}}{67}{table.caption.40}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Consolidated Experimental Results Across All Three Tiers}}{68}{table.caption.41}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Experiment A — Complete Feature Scoring Table}}{70}{table.caption.42}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Experiment A — Category Breakdown}}{71}{table.caption.43}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Experiment B — 20-Run Aggregate Pass/Fail Results}}{74}{table.caption.45}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Experiment B — Deception Rate Summary}}{79}{table.caption.47}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Experiment C — Observed RTT Distributions (N=300 per tier)}}{80}{table.caption.48}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Variance Calculation for Real S7-1200 PLC}}{82}{table.caption.50}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Experiment C — Descriptive Statistics (N=300 per tier)}}{82}{table.caption.51}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Experiment C — Welch's t-Test Results Summary}}{84}{table.caption.52}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Predefined Vulnerability Assessment Summary}}{88}{table.caption.54}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Cross-Experiment Results Summary}}{92}{table.caption.55}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Summary of Known Limitations}}{106}{table.caption.57}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

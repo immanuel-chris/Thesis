@@ -1,0 +1,496 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 2 REVIEW OF RELATED LITERATURE
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+     
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Review of Related Literature}
+    \thispagestyle{empty} 
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+%======================================================================
+\section{Industrial Control Systems and Cybersecurity Threats}
+%======================================================================
+
+Industrial Control Systems (ICS) form the operational backbone of
+modern critical infrastructure, responsible for managing and
+monitoring physical processes in sectors including energy, water
+treatment, manufacturing, and transportation. These systems are
+considered vital to national security, public safety, and economic
+continuity \citep{choi2024survey, firoozjaei2022puf}. ICS encompasses
+a broad range of components, most notably Supervisory Control and
+Data Acquisition (SCADA) systems and Programmable Logic Controllers
+(PLCs), which automate and regulate physical industrial processes
+in real time.
+
+Historically, industrial environments operated in isolation, protected
+by physical barriers and the assumption that air-gapping provided
+sufficient security. The progressive convergence of Operational
+Technology (OT) with Information Technology (IT) has fundamentally
+altered this assumption. The adoption of standard IP networking,
+remote access capabilities, and cloud-connected architectures has
+significantly expanded the attack surface, exposing ICS to threats
+that were previously confined to traditional IT environments
+\citep{rubio2019current}. The result is that contemporary ICS
+environments face a threat landscape that combines the adversarial
+sophistication of IT cybersecurity with the physical consequences
+unique to OT.
+
+Several high-profile incidents illustrate the evolution and severity
+of this threat:
+
+\textbf{Stuxnet (2010).} Widely recognized as the first publicly
+known cyber weapon targeting physical infrastructure, Stuxnet was
+a sophisticated worm that spread through USB drives and exploited
+multiple Windows zero-day vulnerabilities to take control of Siemens
+S7-series PLCs. By subtly manipulating centrifuge rotation speeds
+while reporting normal operation to operators, Stuxnet caused
+physical damage to Iran's nuclear enrichment facilities
+\citep{langner2011stuxnet, firoozjaei2022puf, choi2024survey}.
+Its significance to this study is direct: Stuxnet targeted the
+same S7comm protocol and Siemens PLC ecosystem that this study
+emulates.
+
+\textbf{BlackEnergy (2007--2015).} Initially a botnet tool for
+distributed denial-of-service attacks, later variants of BlackEnergy
+were weaponized for targeted espionage and sabotage campaigns. The
+2015 Ukraine power grid attack, attributed to the Sandworm group
+using BlackEnergy-3, resulted in widespread power outages affecting
+hundreds of thousands of customers and demonstrated that ICS attacks
+could produce large-scale, immediate societal impacts
+\citep{firoozjaei2022puf, choi2024survey}.
+
+\textbf{Crashoverride/Industroyer (2016).} This malware directly
+interacted with industrial hardware using specialized ICS
+communication protocols to control substation switches and circuit
+breakers, causing further power grid disruption in Ukraine. Unlike
+many predecessors, Crashoverride required no zero-day exploits,
+relying instead on the inherent insecurity of widely used industrial
+protocols \citep{firoozjaei2022puf, choi2024survey}.
+
+\textbf{Triton/TRISIS (2017).} This attack targeted the Safety
+Instrumented System (SIS) of a Saudi Arabian petrochemical facility
+by uploading a malicious program to Schneider Electric's Triconex
+safety controllers. Triton is particularly significant because it
+specifically attempted to disable safety systems designed to prevent
+physical harm, representing a direct threat to human life
+\citep{icsalertnotes2021colonial}.
+
+These incidents collectively demonstrate that ICS cyberattacks
+have evolved from opportunistic intrusions to sophisticated, targeted
+campaigns capable of causing physical damage and endangering human
+safety. They also confirm a critical underlying vulnerability: the
+industrial protocols used by Siemens, Schneider, and other
+manufacturers were not designed with adversarial threat models in
+mind. S7comm, in particular, was architected for efficiency and
+reliability within trusted industrial networks rather than for
+security in adversarial, internet-connected environments.
+
+%======================================================================
+\section{Security Challenges of the Siemens S7 Protocol Ecosystem}
+%======================================================================
+
+The Siemens S7comm protocol, used by the S7-series PLC family
+(including the S7-300, S7-400, and S7-1200), operates over TCP
+port 102 using the RFC 1006/ISO-on-TCP transport stack. As the
+protocol used by one of the most widely deployed PLC lines globally,
+understanding its security characteristics is directly relevant to
+this study.
+
+\citet{klick2015internet} provide a comprehensive analysis of
+Internet-facing Siemens PLCs and their inherent vulnerabilities.
+Their work identifies several characteristics that make S7-series
+PLCs particularly susceptible to unauthenticated attacks. When
+access protection is not configured in TIA Portal, the S7comm
+protocol allows any device that can establish a COTP session on
+port 102 to issue CPU control commands (including STOP), read
+System Status List (SZL) hardware identity data, and perform
+PUT/GET data block read/write operations, all without exchanging
+any credentials. \citet{klick2015internet} further note that the
+PLC's hardware identity (CPU model, article number, firmware
+version, serial number) is disclosed through the SZL mechanism in
+response to unauthenticated queries, making fingerprinting
+straightforward for any attacker who can reach port 102.
+
+\citet{wang2023survey} confirm that S7comm and similar industrial
+protocols contain fundamental flaws in authentication, authorization,
+and encryption, and that despite the availability of security
+extensions in newer firmware versions, legacy configuration practices
+and interoperability requirements often result in devices remaining
+deployed without these protections enabled. This gap between available
+security features and actual deployed configuration is precisely the
+threat model that this study's honeypot is designed to replicate
+and study.
+
+The NIST SP 800-82 Guide to Industrial Control System Security
+\citep{stouffer2015guide} further characterizes the challenge:
+the operational requirements of ICS environments, including high
+availability, deterministic timing, and long equipment lifecycles
+(often 15 to 30 years), create structural barriers to applying
+conventional IT security practices. Patching, traffic inspection,
+and network reconfiguration are constrained by the need for
+continuous uptime and the complexity of validating changes in
+industrial environments.
+
+%======================================================================
+\section{Honeypots as a Cybersecurity Tool}
+%======================================================================
+
+A honeypot is a deliberately deceptive system designed to attract
+and engage potential attackers by appearing to be a legitimate,
+often vulnerable, target. Unlike passive monitoring tools, honeypots
+actively engage adversaries, enabling security researchers to study
+attacker behavior, tactics, techniques, and procedures (TTPs) in a
+controlled environment \citep{spitzner2003honeypots}. The intelligence
+gathered through honeypot interactions can inform the development of
+detection rules, defensive strategies, and incident response
+procedures.
+
+\subsection{Honeypot Interaction Levels}
+
+Honeypots are typically categorized by their level of interaction,
+which determines the depth and authenticity of attacker engagement.
+
+\textbf{Low-interaction honeypots} offer minimal interaction,
+emulating only the most basic network services or protocol
+handshakes. They are straightforward to deploy and maintain, carry
+low risk of compromise, and are effective at capturing automated
+scanning and credential brute-force attacks. However, their limited
+fidelity makes them identifiable by experienced attackers who probe
+for behavioral inconsistencies \citep{ilg2023comparative,
+choi2024survey}.
+
+\textbf{Medium-interaction honeypots} simulate a broader set of
+protocol behaviors and command responses, providing more authentic
+engagement without exposing a real operating system to attackers.
+They collect richer interaction data than low-interaction alternatives
+while maintaining a more manageable risk profile than high-interaction
+deployments \citep{ilg2023comparative}. This interaction level is
+the target classification of the RPi honeypot developed in this study.
+
+\textbf{High-interaction honeypots} expose a real, fully functional
+system to attackers, providing the most authentic interaction depth.
+They enable deep insight into attacker behavior but carry significant
+risk: if compromised, a high-interaction honeypot can serve as an
+entry point for attacks on surrounding systems
+\citep{ilg2023comparative, choi2024survey}. The resource cost and
+operational risk of high-interaction honeypots limit their practical
+deployment, particularly for academic and small-scale research.
+
+\subsection{Honeypot Limitations and Detection}
+
+Despite their utility, honeypots can be detected by sophisticated
+attackers through several methods. Network fingerprinting tools
+can identify inconsistencies between a honeypot's claimed identity
+and its observable TCP/IP stack behavior. Timing analysis can
+reveal that a software-based honeypot responds faster than real
+hardware due to the absence of real-time OS scheduling constraints.
+Protocol response anomalies, such as malformed binary responses
+or incorrect byte-field content, can signal to a knowledgeable
+attacker that they are engaging with an emulator rather than
+genuine hardware \citep{zhu2024survey, maesschalck2021don}.
+
+\citet{maesschalck2021don} specifically note that network scanning
+tools like Nmap can sometimes identify Conpot's underlying Linux OS
+through TCP/IP stack behavioral analysis, which would be inconsistent
+with the expected fingerprint of a real embedded PLC. Their study
+provides direct motivation for the network fingerprint hardening
+measures implemented in this study, including MAC address spoofing,
+TTL adjustment, and OS fingerprint suppression via iptables probe
+blocking and TCP timestamp disabling.
+
+%======================================================================
+\section{ICS and PLC-Specific Honeypots}
+%======================================================================
+
+The application of honeypot technology to ICS environments presents
+unique challenges beyond those of general-purpose network honeypots.
+An effective ICS honeypot must not only emulate standard networking
+services but also reproduce the specific protocol grammars, timing
+characteristics, and hardware identity data associated with real
+industrial devices.
+
+\subsection{Conpot}
+
+Conpot is the most widely deployed open-source ICS honeypot
+framework, capable of emulating a range of industrial protocols
+including S7comm, Modbus, HTTP, and SNMP \citep{conpot2023}. Its
+template-based architecture allows operators to configure device
+identity strings, protocol response content, and emulated service
+combinations through XML configuration files and a Python-based
+protocol handler stack.
+
+However, Conpot's default configuration has documented limitations
+in emulation fidelity. As \citet{maesschalck2021don} demonstrate,
+Conpot's S7comm responses in their default form are not always
+convincing to standard reconnaissance tools. Specifically, the
+binary response structure produced by Conpot's
+\texttt{request\_ssl\_17()} function does not conform to the byte
+layout expected by Nmap's \texttt{s7-info.nse} script, causing the
+scanner to report a script execution error rather than extracting
+hardware identity data. This limitation is the primary technical
+problem addressed by the S7comm binary packet engineering work in
+this study. Furthermore, Conpot provides no live process execution
+backend, meaning all Modbus and S7comm responses return static,
+pre-configured values, making it straightforwardly classifiable as
+low-interaction.
+
+Despite these limitations, Conpot remains the most appropriate
+foundation for the emulation layer of this study due to its
+mature S7comm implementation, configurable template system, and
+active community support.
+
+\subsection{HoneyPLC}
+
+HoneyPLC \citep{morales2022honeyplc} is a high-interaction,
+extensible ICS honeypot that provides more realistic simulations of
+PLC network protocols including S7comm, HTTP, and SNMP. It addresses
+the inadequate protocol fidelity of simpler solutions and incorporates
+malware collection capabilities. However, HoneyPLC cannot model
+physical process interactions, which are a fundamental aspect of
+real PLC behavior. Its complexity also makes it more difficult to
+deploy on commodity hardware and to configure for specific emulation
+targets. Testing against advanced malware such as Stuxnet proved
+challenging, illustrating that even high-fidelity protocol emulation
+does not guarantee effective deception against sophisticated
+adversaries.
+
+\subsection{Related ICS Honeypot Deployments}
+
+\citet{djanali2022ics} describe the design and deployment of an
+ICS honeypot that combines Conpot with additional network
+fingerprinting customization, demonstrating that targeted
+modifications to Conpot's default configuration can substantially
+improve its deception capability against common ICS scanning tools.
+Their work provides methodological precedent for the configuration
+approach adopted in this study.
+
+\citet{antonioli2016towards} evaluate the SWaT (Secure Water
+Treatment) testbed's potential as a high-interaction ICS honeypot,
+demonstrating that hardware-backed ICS environments with live
+process execution provide substantially richer and more credible
+interaction data than software-only emulators. Their finding that
+live, time-varying process data is the defining characteristic of
+medium and high-interaction ICS honeypots directly informs the
+design decision to integrate OpenPLC's live execution backend in
+this study.
+
+\citet{serbanescu2015apt} conducted large-scale ICS honeypot
+deployments and analyzed APT behavioral patterns, finding that
+attackers who successfully fingerprint a honeypot as artificial
+modify their subsequent behavior to avoid providing useful
+intelligence. This finding reinforces the importance of fingerprint
+fidelity: a honeypot that is detected as artificial provides
+degraded threat intelligence, undermining the primary purpose of
+the deployment.
+
+%======================================================================
+\section{OpenPLC as a Honeypot Platform}
+%======================================================================
+
+OpenPLC \citep{alves2014openplc} is an open-source, cross-platform
+implementation of the IEC 61131-3 PLC runtime standard. It supports
+multiple PLC programming languages including Ladder Diagram (LD),
+Structured Text (ST), and Function Block Diagram (FBD), and exposes
+process variables via industrial protocols including Modbus TCP and
+DNP3. OpenPLC can run on low-cost hardware including the Raspberry
+Pi, making it accessible for academic and small-scale research
+applications.
+
+\citet{lucchese2023openplc} explore OpenPLC as a platform for
+creating more realistic ICS honeypots, noting that its execution
+of real IEC 61131-3 programs produces genuinely time-varying process
+data rather than the static, fixed-value responses of pure protocol
+emulators. This distinction is critical for medium-interaction depth:
+an attacker who reads the same Modbus register twice within a
+short interval and receives identical values has strong evidence
+that the values are pre-programmed rather than produced by executing
+control logic.
+
+A key implementation consideration identified in the literature
+and confirmed in this study is the requirement for I/O address
+mappings in OpenPLC programs. Variables declared without \texttt{AT}
+address mappings (e.g., \texttt{AT \%QW0}) execute internally
+within the runtime but are invisible to external Modbus clients,
+returning zero on all register reads. This behavior, noted by
+\citet{alves2014openplc}, necessitated the revision of the Water
+Tank Simulation program in this study from pure internal variables
+to I/O-mapped variables.
+
+%======================================================================
+\section{Raspberry Pi-Based Honeypots}
+%======================================================================
+
+The Raspberry Pi has emerged as a practical and cost-effective
+platform for honeypot research, particularly in academic and
+small-scale security investigations. Its combination of sufficient
+processing power, native Gigabit Ethernet, standard Linux OS
+support, and low acquisition cost makes it well-suited as a
+physical honeypot platform \citep{khan2023honeypot,
+prabhakar2023honeypi}.
+
+\textbf{HoneyPi} \citep{prabhakar2023honeypi} is a honeypot
+platform designed specifically for Raspberry Pi deployment. Testing
+demonstrated its ability to detect and log common attacks including
+port scanning, brute-force attempts, and denial-of-service attacks,
+validating the Raspberry Pi as a capable honeypot hardware platform.
+
+\textbf{T-Pot} \citep{khan2023honeypot} is a more advanced honeypot
+framework deployable on Raspberry Pi that provides detailed data
+visualization and geographical attack-origin mapping. Its richer
+reporting capabilities demonstrate the Raspberry Pi's suitability
+for hosting multi-service honeypot deployments beyond simple logging.
+
+\textbf{Cowrie} \citep{tripathi2018intrusion} is a medium-interaction
+SSH honeypot frequently deployed on Raspberry Pi hardware. It logs
+complete shell interaction sessions, captures brute-force attempts,
+and records attacker commands, providing a strong precedent for
+medium-interaction honeypot deployment on Raspberry Pi hardware in
+a non-ICS context.
+
+From an ICS perspective, the Raspberry Pi's most significant
+advantage over virtual machine-based deployments is its physical
+network presence. A Raspberry Pi connected to an Ethernet network
+presents a genuine hardware MAC address (which can be spoofed to a
+target vendor's OUI), responds with hardware-level network timing
+characteristics, and cannot be identified as a virtual machine
+through VMware-specific fingerprinting techniques. This physical
+authenticity complements the protocol-level emulation provided by
+Conpot and OpenPLC, strengthening the overall deception.
+
+%======================================================================
+\section{Network Fingerprinting and Honeypot Detection}
+%======================================================================
+
+Network fingerprinting is the process of identifying a device's
+operating system, hardware type, and software stack by analyzing
+observable network characteristics. It is a standard first step
+in ICS reconnaissance and is central to both this study's evaluation
+methodology (Experiment A) and the honeyopot's design rationale.
+
+\citet{fyodor2009nmap} documents Nmap's OS detection methodology,
+which analyzes TCP/IP stack behavioral characteristics including
+TCP window sizes, IPID field sequencing, timestamp behavior, and
+RST response patterns to match against a database of OS fingerprints.
+The S7comm-specific fingerprinting capability of Nmap's
+\texttt{s7-info.nse} script reads hardware identity data from fixed
+byte positions in the S7comm SZL response packet, requiring the
+response to be at least 125 bytes and contain the article number
+and firmware version at specific offsets. This hardcoded byte-position
+requirement is the root cause of Conpot's default \texttt{s7-info.nse}
+failure and the primary motivation for the byte-offset engineering
+work in Section 3.5.3.
+
+\citet{zhu2024survey} survey recent advances in ICS honeypot
+detection and evasion, identifying three principal detection vectors:
+network fingerprint inconsistencies (MAC/TTL/OS profile mismatches),
+protocol response anomalies (incorrect binary field content or
+missing expected data), and timing analysis (response latency
+inconsistent with real hardware). All three vectors are addressed
+in this study's implementation, with OS fingerprint suppression
+added following advisory feedback. The study acknowledges that
+network response latency remains a statistically detectable
+differentiator under deliberate timing analysis, consistent with
+the detectability findings documented by \citet{duqueanton2019using}.
+
+\citet{duqueanton2019using} specifically identify ICMP RTT as a
+reliable timing signal for distinguishing software-based ICS
+emulators from real hardware, noting that RTOS-based devices
+(including Siemens PLCs) exhibit higher and more variable latency
+than software emulators due to scan cycle scheduling overhead.
+This finding is directly confirmed by Experiment C of this study,
+which shows statistically significant RTT differences between all
+three tiers (p $<$ 0.001, Welch's t-test).
+
+%======================================================================
+\section{Structured Attack Chains and MITRE ATT\&CK for ICS}
+%======================================================================
+
+Structured attack chains that formalize the progression from
+reconnaissance to operational disruption provide an important
+methodological framework for honeypot evaluation. Rather than
+testing whether a honeypot can withstand arbitrary probe traffic,
+structured attack chains assess whether it can deceive an adversary
+following a coherent, realistic attack progression.
+
+The MITRE ATT\&CK for ICS framework \citep{mitreattack2023}
+provides a taxonomy of ICS adversary techniques organized by
+tactic, derived from analysis of real-world ICS incidents. The
+techniques most relevant to this study include T0846 (Remote System
+Discovery), T0885 (Commonly Used Port), T0888 (Remote System
+Information Discovery), T0801 (Monitor Process State), T0831
+(Manipulation of Control), and T0816 (Device Restart/Shutdown).
+These techniques map directly to the four stages of the attack
+chain used in Experiment B, grounding the evaluation in recognized
+real-world adversarial behavior.
+
+\citet{langner2011stuxnet} describes the Stuxnet attack progression
+as a sequence of reconnaissance, authentication bypass, SZL system
+identification, and control manipulation, mirroring the four-stage
+chain used in this study. \citet{antonioli2016towards} similarly
+structure their ICS attack evaluation as a reconnaissance-to-manipulation
+progression, validating this approach for comparative honeypot
+assessment in water treatment process contexts analogous to this
+study's Water Tank Simulation.
+
+%======================================================================
+\section{Synthesis and Research Gap}
+%======================================================================
+
+The reviewed literature establishes a consistent picture of the
+challenge and opportunity space for ICS honeypot research. The
+growing sophistication and frequency of ICS cyberattacks
+\citep{langner2011stuxnet, firoozjaei2022puf, choi2024survey},
+combined with the fundamental protocol-level insecurity of S7comm
+and Modbus TCP \citep{klick2015internet, stouffer2015guide,
+wang2023survey}, creates clear justification for proactive deception
+technologies in industrial network security.
+
+Existing ICS honeypot solutions present a trade-off across the
+interaction spectrum. Low-interaction tools such as Conpot in its
+default configuration offer ease of deployment but insufficient
+protocol fidelity for convincing deception
+\citep{maesschalck2021don}. High-interaction solutions such as
+HoneyPLC \citep{morales2022honeyplc} improve protocol depth but
+cannot model physical process behavior and carry elevated operational
+risk. Platforms using real PLC hardware are most realistic but
+prohibitively expensive for broad deployment and carry direct
+operational risk if compromised \citep{alhawawreh2024systematic}.
+
+Three specific gaps in the literature motivate this study's design:
+
+\textbf{First}, no prior study has documented the systematic
+reverse-engineering of Nmap's \texttt{s7-info.nse} byte-offset
+requirements and the corresponding rewrite of Conpot's S7comm
+response builder to achieve full hardware fingerprint disclosure.
+The byte-offset engineering work in Section 3.5.3 represents an
+original technical contribution not present in prior Conpot-based
+ICS honeypot literature.
+
+\textbf{Second}, the integration of Conpot and OpenPLC on a single
+Raspberry Pi in a deliberate dual-engine protocol split architecture,
+where Conpot handles S7comm (port 102) and OpenPLC provides live
+Modbus process execution (port 502), has not been documented as a
+structured medium-interaction honeypot design in prior literature.
+While \citet{lucchese2023openplc} and \citet{alves2014openplc}
+discuss OpenPLC as a honeypot component, the specific architectural
+decision to decouple S7comm emulation from Modbus execution across
+two independent engines, and the implications of this decoupling
+for STOP command propagation, has not been previously analyzed.
+
+\textbf{Third}, comparative evaluation of honeypot tiers against
+real PLC hardware using multiple simultaneous measurement dimensions
+(fingerprint similarity scoring, structured attack chain deception
+rate, and statistical latency analysis) in a single controlled
+study is absent from the reviewed literature. Most prior ICS
+honeypot evaluations use a single evaluation axis or compare against
+expected protocol behavior rather than real hardware
+\citep{zhu2024survey}.
+
+This study addresses these three gaps by implementing and evaluating
+a medium-interaction RPi honeypot that combines engineered S7comm
+protocol fidelity with live OpenPLC process execution, evaluated
+against both a low-interaction software baseline and a real Siemens
+S7-1200 PLC using a structured three-experiment comparative
+framework.

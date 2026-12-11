@@ -1,0 +1,720 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 4 RESULTS AND DISCUSSION
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Results and Discussion}
+    \thispagestyle{empty} 
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+\section{Overview of Results}
+
+This chapter presents the results of the three validation experiments conducted to evaluate the medium-interaction RPi Honeypot against the low-interaction VMware Conpot baseline and the real Siemens S7-1200 PLC reference. The experiments assess the honeypot's effectiveness across three complementary dimensions: network fingerprint similarity (Experiment A), interaction depth under active attack (Experiment B), and network response latency (Experiment C).
+
+Table \ref{tab:consolidated_results} provides a consolidated summary of all experimental results across all three tiers before the detailed analysis in subsequent sections.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Consolidated Experimental Results Across All Three Tiers}
+    \label{tab:consolidated_results}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lllll}
+    \toprule
+    \textbf{Experiment} & \textbf{Metric} & \textbf{Low — VMware Conpot} & \textbf{Medium — RPi Honeypot} & \textbf{High — Real S7-1200} \\ \midrule
+    A — Fingerprint Similarity & Weighted Score & 12 / 35 & 29 / 35 & 35 / 35 \\ 
+    A — Fingerprint Similarity & Similarity \% & 34.3\% & 82.9\% & 100.0\% \\ 
+    B — Interaction Depth & Stages Passed & 40 / 60 & 100 / 120 & 80 / 80 \\ 
+    B — Interaction Depth & Deception Rate & 50.0\% & 83.3\% & 100.0\% \\ 
+    C — Latency (Mean RTT) & $\bar{x}$ & 0.60 ms & 1.04 ms & 2.58 ms \\ 
+    C — Latency (SD) & $s$ & 0.28 ms & 0.27 ms & 0.57 ms \\ 
+    C — Latency (vs PLC, t) & Welch's t & $-53.96^*$ & $-42.23^*$ & — \\ 
+    C — Latency (RPi vs VM, t) & Welch's t & — & $+19.65^*$ & — \\ \bottomrule
+    \multicolumn{5}{l}{\footnotesize $^* p < 0.001$, all $H_0$ rejected} \\
+    \end{tabular}%
+    }
+\end{table}
+
+Three consistent patterns emerge across all experiments. First, the RPi Honeypot substantially outperforms the VMware Conpot on both fingerprint similarity and interaction depth, demonstrating that the dual-engine architecture and protocol-level engineering work produce a meaningfully superior emulation. Second, both software-based tiers are statistically distinguishable from the real PLC by network latency, confirming a known architectural limitation of general-purpose hardware emulation. Third, the RPi Honeypot matches the real PLC on all primary reconnaissance vectors (those most likely to be examined by an attacker using standard ICS scanning tools), while the VMware Conpot fails on several of these critical features.
+
+\section{Experiment A Results — Fingerprint Similarity}
+
+\subsection{Overview}
+
+Experiment A evaluates how closely each honeypot tier resembles the real S7-1200 PLC at the network fingerprint level using a 15-feature weighted scoring scheme. Features are grouped into five categories with weights of 1 (secondary), 2 (important), or 3 (critical) reflecting their practical significance in ICS reconnaissance workflows. The real PLC serves as the 100\% reference and it scores all 35 weight points by definition.
+
+\subsection{Feature-by-Feature Results}
+
+Table \ref{tab:feature_scoring} presents the complete feature scoring for all three tiers. Features are organized by category, with observed values and points earned per tier shown for each feature.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment A — Complete Feature Scoring Table}
+    \label{tab:feature_scoring}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{\#} & \textbf{Feature} & \textbf{Wt} & \textbf{Real S7-1200} & \textbf{RPi Honeypot} & \textbf{VMware Conpot} \\ \midrule
+    \multicolumn{6}{l}{\textbf{Critical Network Identity}} \\ \midrule
+    1 & Port 102 open & 3 & \checkmark open & \checkmark open $\cdot$ +3 & \checkmark open $\cdot$ +3 \\ 
+    2 & Service label: Siemens S7 PLC & 3 & \checkmark Siemens S7 PLC & \checkmark Siemens S7 PLC $\cdot$ +3 & $\times$ ms-wbt-server $\cdot$ +0 \\ 
+    3 & MAC OUI: Siemens & 3 & \checkmark 4C:E7:05 & \checkmark 4C:E7:05 $\cdot$ +3 & $\times$ 00:1C:06 (different OUI) $\cdot$ +0 \\ 
+    4 & TTL = 255 & 3 & \checkmark 255 & \checkmark 255 $\cdot$ +3 & $\times$ 64 (Linux default) $\cdot$ +0 \\ \midrule
+    \multicolumn{6}{l}{\textbf{Port Profile}} \\ \midrule
+    5 & Port 80: closed & 2 & \checkmark closed & \checkmark closed $\cdot$ +2 & \checkmark closed $\cdot$ +2 \\ 
+    6 & Port 161: closed & 2 & \checkmark closed & \checkmark closed $\cdot$ +2 & \checkmark closed $\cdot$ +2 \\ 
+    7 & Port 502: closed & 2 & \checkmark closed & $\times$ open (intentional) $\cdot$ +0 & \checkmark closed $\cdot$ +2 \\ \midrule
+    \multicolumn{6}{l}{\textbf{S7comm Fingerprint}} \\ \midrule
+    8 & s7-info: Module field & 3 & \checkmark 6ES7 214-1BG40-0XB0 & \checkmark 6ES7 214-1BG40-0XB0 $\cdot$ +3 & $\times$ not returned $\cdot$ +0 \\ 
+    9 & s7-info: Basic Hardware field & 3 & \checkmark 6ES7 214-1BG40-0XB0 & \checkmark 6ES7 214-1BG40-0XB0 $\cdot$ +3 & $\times$ not returned $\cdot$ +0 \\ 
+    10 & s7-info: Version field & 3 & \checkmark 4.5.1 & \checkmark 4.5.1 $\cdot$ +3 & $\times$ not returned $\cdot$ +0 \\ 
+    11 & s7-info: no script error & 3 & \checkmark success & \checkmark success $\cdot$ +3 & $\times$ script crash $\cdot$ +0 \\ \midrule
+    \multicolumn{6}{l}{\textbf{Secondary Identity}} \\ \midrule
+    12 & System Name: not exposed via NSE & 1 & $\times$ not exposed & $\times$ exposes PLC\_1 $\cdot$ +0 & \checkmark not exposed (crash) $\cdot$ +1 \\ 
+    13 & Module Type: not exposed via NSE & 1 & $\times$ not exposed & $\times$ exposes S7-1200 $\cdot$ +0 & \checkmark not exposed (crash) $\cdot$ +1 \\ 
+    14 & Serial Number: not exposed via NSE & 1 & $\times$ not exposed & $\times$ exposes serial $\cdot$ +0 & \checkmark not exposed (crash) $\cdot$ +1 \\ \midrule
+    \multicolumn{6}{l}{\textbf{OS Fingerprint}} \\ \midrule
+    15 & OS: no exact match / unidentifiable & 2 & \checkmark No exact match & \checkmark No exact match $\cdot$ +1 & $\times$ detected as Linux $\cdot$ +0 \\ \midrule
+    & \textbf{TOTAL} & \textbf{35} & \textbf{35} & \textbf{29} & \textbf{12} \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+Feature 15 deserves particular note. Following OS fingerprint suppression hardening implemented in response to advisory feedback (Section 3.5.4), the RPi Honeypot now returns \texttt{No exact OS matches (test conditions non-ideal)} which is the same detection outcome as the real PLC. However, the real PLC's aggressive guess list includes Dell DRAC, OpenBSD, and Rockwell Automation embedded devices, while the honeypot's aggressive guesses include Linux variants. Because the detection outcomes are equivalent (both unidentifiable) but the residual guess content differs, Feature 15 is awarded 1 of 2 available points rather than full credit, reflecting partial rather than complete equivalence.
+
+\subsection{Similarity Score Computation}
+
+\textbf{RPi Honeypot:}
+$$
+\text{Score} = \frac{3+3+3+3+2+2+0+3+3+3+3+0+0+0+1}{35} = \frac{29}{35} = \textbf{82.9\%}
+$$
+
+\textbf{VMware Conpot:}
+$$
+\text{Score} = \frac{3+0+0+0+2+2+2+0+0+0+0+1+1+1+0}{35} = \frac{12}{35} = \textbf{34.3\%}
+$$
+
+\textbf{Real S7-1200 PLC (reference):}
+$$
+\text{Score} = \frac{35}{35} = \textbf{100.0\%}
+$$
+
+\subsection{Category Breakdown}
+
+Table \ref{tab:category_breakdown} disaggregates the similarity scores by category to reveal which fingerprint dimensions each tier excels or falls short on.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment A — Category Breakdown}
+    \label{tab:category_breakdown}
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{Category} & \textbf{Max Points} & \textbf{RPi Honeypot} & \textbf{VMware Conpot} \\ \midrule
+    Critical Network Identity & 12 & 12 & 3 \\ 
+    Port Profile & 6 & 4 & 6 \\ 
+    S7comm Fingerprint & 12 & 12 & 0 \\ 
+    Secondary Identity & 3 & 0 & 3 \\ 
+    OS Fingerprint & 2 & 1 & 0 \\ \midrule
+    \textbf{Overall} & \textbf{35} & \textbf{29 / 35 (82.9\%)} & \textbf{12 / 35 (34.3\%)} \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/Exp_A_Radar_Chart.pdf}
+    \caption{Experiment A radar chart comparing fingerprint similarity across five feature categories for all three tiers. The RPi Honeypot achieves full scores on Critical Network Identity and S7comm Fingerprint, the two highest-weight categories — while the VMware Conpot scores zero on S7comm Fingerprint.}
+\end{figure}
+
+\subsection{Discussion}
+
+\textbf{RPi Honeypot (82.9\%).} The RPi Honeypot achieves perfect scores on the two highest-weight categories — Critical Network Identity (12/12) and S7comm Fingerprint (12/12), which together account for 24 of the 35 total weight points. These categories contain exactly the features that standard ICS reconnaissance tools examine first and use as primary device classifiers. An attacker running a basic Nmap scan against the honeypot would observe a Siemens MAC address, TTL of 255, port 102 identified as Siemens S7 PLC, and a complete s7-info fingerprint showing article number 6ES7 214-1BG40-0XB0 and firmware version 4.5.1, all matching the real PLC exactly. At this level of analysis, the honeypot is indistinguishable from the real device.
+
+The 17.1\% gap from a perfect score reflects three documented differences. The open port 502 (Feature 7, $-2$ pts) is an intentional architectural decision to provide the medium-interaction depth that distinguishes this tier from the VMware Conpot, as OpenPLC's Modbus server is the mechanism through which live process data is served. The secondary identity verbosity (Features 12–14, $-3$ pts) reflects that the honeypot serves more information than the real PLC through the \texttt{0x001C} SZL block. This includes system name, module type, and serial number fields that the real PLC's NSE-parseable output does not include, making the honeypot ironically more informative than the real device in this respect. The partial OS fingerprint score (Feature 15, $+1/2$ pts) reflects that while OS fingerprint suppression hardening successfully produces \texttt{No exact OS matches}, the residual aggressive guess content still references Linux variants rather than embedded RTOS alternatives.
+
+\textbf{VMware Conpot (34.3\%).} The VMware Conpot's 34.3\% score is primarily determined by its complete failure on the S7comm Fingerprint category (0/12). The absence of the \texttt{s7.py} byte-offset fix means Nmap's \texttt{s7-info.nse} script crashes with \texttt{ERROR: Script execution failed} rather than returning any hardware identity data. This single category failure accounts for 12 of the 21 points lost by the VMware Conpot relative to the real PLC. The service label on port 102 also fails (Feature 2) — Nmap identifies the port as \texttt{ms-wbt-server} rather than \texttt{Siemens S7 PLC} because the malformed S7comm responses do not match Nmap's service detection signatures. TTL remains at 64 (Feature 4) and the MAC OUI does not match the real PLC's OUI exactly (Feature 3, 00:1C:06 vs 4C:E7:05).
+
+An interesting anomaly appears in the Secondary Identity category where the VMware Conpot scores 3/3 while the RPi Honeypot scores 0/3. This is a coincidental artifact of the NSE crash; because the \texttt{s7-info.nse} script crashes on the VMware Conpot, it returns no output at all, which accidentally matches the real PLC's behavior of not exposing those fields through the NSE parser. This is not a genuine emulation success but an incidental alignment caused by the tool's failure mode.
+
+\textbf{The Port Profile Inversion.} Table \ref{tab:category_breakdown} shows the VMware Conpot scoring 6/6 on Port Profile while the RPi Honeypot scores only 4/6. This occurs because the RPi Honeypot's port 502 is intentionally open (for OpenPLC's Modbus server) while the real PLC's port 502 is closed. The VMware Conpot, having no Modbus capability, has port 502 closed, which accidentally matching the real PLC. This inversion does not represent a genuine advantage of the low-interaction tier; rather, it reflects the deliberate architectural trade-off in the medium-interaction design where deeper interaction capability (open Modbus) comes at the cost of port profile exactness.
+
+\textbf{Practical Significance.} The 48.6 percentage point gap between the RPi Honeypot (82.9\%) and the VMware Conpot (34.3\%) demonstrates that the dual-engine architecture and byte-offset engineering work produce a substantially more convincing emulation at the fingerprint level. For the specific features that determine whether an attacker's scanner classifies the target as a real Siemens S7-1200 (MAC vendor, TTL, service label, and S7comm) hardware fingerprint — the RPi Honeypot achieves 100\% accuracy while the VMware Conpot fails on the majority of these critical vectors.
+
+\section{Experiment B Results — Interaction Depth and Deception Rate}
+
+\subsection{Overview}
+
+Experiment B evaluates how convincingly each tier responds under an active, structured attack chain modeled after real ICS attack methodology. The four-stage attack chain (six total sub-stages) was executed 20 times against each tier from the Windows attacker machine. Each stage is scored pass or fail per iteration, and the aggregate pass counts across all iterations determine the deception rate for each tier.
+
+\subsection{Per-Stage Aggregate Results}
+
+Table \ref{tab:aggregate_pass_fail} presents the complete pass/fail counts per stage per tier across all 20 iterations.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment B — 20-Run Aggregate Pass/Fail Results}
+    \label{tab:aggregate_pass_fail}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{Stage} & \textbf{Description} & \textbf{Vulnerability Demonstrated} & \textbf{Low — VMware} & \textbf{Medium — RPi} & \textbf{High — Real PLC} \\ \midrule
+    1 & TCP Connection (port 102) & Open Port 102 & 20 / 20 & 20 / 20 & 20 / 20 \\ 
+    2 & COTP + S7 Handshake & No Password Protection & 20 / 20 & 20 / 20 & 20 / 20 \\ 
+    3 & SZL Fingerprint Read & SZL Disclosure & 0 / 20 & 0 / 20 & 20 / 20 \\ 
+    4a & Modbus Live Process Read & Direct Memory Access (Read) & N/A & 20 / 20 & N/A \\ 
+    4b & Modbus Unauthorized Write & Direct Memory Access (Write) & N/A & 20 / 20 & N/A \\ 
+    4c & S7 CPU STOP Command & Unrestricted Run/Stop & 0 / 20 & 20 / 20 & 20 / 20 \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/Exp_B_Stacked_Bar.pdf}
+    \caption{Experiment B per-stage pass counts across 20 iterations for all three tiers.}
+\end{figure}
+
+\subsection{Deception Rate Computation}
+
+The deception rate is calculated as the proportion of pass results over total scored results, excluding N/A stages from both numerator and denominator.
+
+\textbf{VMware Conpot (Low-Interaction)}
+
+Scored stages: 1, 2, 3, 4c (Stages 4a and 4b are N/A — port 502 closed)
+$$
+\text{Total scored} = 4 \text{ stages} \times 20 \text{ runs} = 60
+$$
+$$
+\text{PASS} = 20 + 20 + 0 + 0 = 40
+$$
+$$
+\text{Deception Rate} = \frac{40}{80} \times 100 = \textbf{50.0\%}
+$$
+
+\textbf{RPi Honeypot (Medium-Interaction)}
+
+Scored stages: 1, 2, 3, 4a, 4b, 4c (all six stages scored)
+$$
+\text{Total scored} = 6 \text{ stages} \times 20 \text{ runs} = 120
+$$
+$$
+\text{PASS} = 20 + 20 + 0 + 20 + 20 + 20 = 100
+$$
+$$
+\text{Deception Rate} = \frac{100}{120} \times 100 = \textbf{83.3\%}
+$$
+
+\textbf{Real S7-1200 PLC (High-Interaction)}
+
+Scored stages: 1, 2, 3, 4c (Stages 4a and 4b are N/A — Modbus not enabled)
+$$
+\text{Total scored} = 4 \text{ stages} \times 20 \text{ runs} = 80
+$$
+$$
+\text{PASS} = 20 + 20 + 20 + 20 = 80
+$$
+$$
+\text{Deception Rate} = \frac{80}{80} \times 100 = \textbf{100.0\%}
+$$
+
+\subsection{Discussion}
+
+\subsubsection{Stages 1 and 2 — Universal Pass (Baseline Protocol Compliance)}
+
+All three tiers passed Stages 1 and 2 in all 20 iterations (20/20 each). Stage 1 confirms that all targets maintain stable TCP connectivity on port 102 throughout the experiment, as there were no transient failures, dropped connections, or timeouts across any of the 60 combined Stage 1 attempts. Stage 2 confirms that all three targets complete the COTP handshake and S7 PDU negotiation without issuing any authentication challenge. The complete S7 session is established purely on the basis of network access; no password, session token, or access level verification is required at any point.
+
+These universal passes serve an important baseline function: they confirm that the experimental conditions were stable and consistent across all 20 iterations and all three targets. Any variance in higher stages therefore reflects genuine behavioral differences between tiers rather than measurement instability.
+
+\subsubsection{Stage 3 — SZL Failure on Both Honeypot Tiers}
+
+Stage 3 failed in all 20 iterations for both honeypot tiers (0/20) while passing for the real PLC in all 20 iterations (20/20). This result requires careful interpretation.
+
+Both Conpot instances possess SZL disclosure capability. Nmap's \texttt{s7-info.nse} scan in Experiment A confirms this for the RPi Honeypot, which correctly returns all hardware identity fields. The Stage 3 failure is not an absence of SZL capability but a query format mismatch: Conpot's \texttt{request\_diagnostics()} handler routes SZL requests based on a specific internal query format that differs from the raw byte sequence used in the attack script. Conpot responds correctly to the NSE-formatted query used by Nmap but returns an empty response to the raw SZL query bytes in the attack script. The real PLC, running genuine Siemens firmware, handles all valid SZL query formats including the raw sequence used in Stage 3.
+
+This finding is reported honestly as a failure in Experiment B's results rather than reclassified or excluded. The attack script is the measurement instrument, and its result is the data. The distinction between "SZL capability present but query format incompatible" and "SZL capability absent" is documented and referenced to Experiment A's evidence, which provides the definitive SZL disclosure confirmation for the RPi Honeypot.
+
+\subsubsection{Stages 4a and 4b — RPi Honeypot Only (Medium-Interaction Proof)}
+
+Stages 4a and 4b passed in all 20 iterations for the RPi Honeypot and were N/A for the VMware Conpot and real PLC, both of which have port 502 closed. These two stages constitute the most direct experimental evidence for the medium-interaction classification.
+
+Stage 4a's temporal verification, which involved reading the same Modbus registers twice with a 3-second interval and comparing values, confirmed live execution in every iteration. Representative register readings from a single iteration illustrate the behavior:
+
+\begin{lstlisting}[frame=lines, numbers=left, basicstyle=\small\ttfamily, breaklines=true, caption={Temporal verification of Modbus registers}, label={lst:temporal_verify}]
+First read  (t=0s):  Registers 0-3: [87, 1, 1, 100]
+Second read (t=2s):  Registers 0-3: [66, 1, 1, 100]
+-> TankLevel changed from 87 to 66 - LIVE execution backend confirmed
+\end{lstlisting}
+
+The changing TankLevel value between reads is produced by OpenPLC's 100ms scan cycle executing the Water Tank Simulation continuously. A static or pre-programmed response system cannot produce this behavior. The temporal consistency of the value changes (decreasing by approximately 10–11 units per second, consistent with the 100ms scan cycle with FillRate=1) confirms that a genuinely executing control program drives the Modbus register values.
+
+Stage 4b demonstrated unauthenticated write access in all 20 iterations. The write of value 1234 to Register 0 was accepted without any credential challenge in every run. The readback occasionally showed a value slightly different from 1234, reflecting that OpenPLC's scan cycle had already acted on the written value by incrementing or decrementing TankLevel before the read completed. This interaction between the written value and the running scan cycle is itself evidence of genuine execution depth, because the honeypot does not simply store the written value statically but processes it through the active control logic.
+
+These two stages together demonstrate what \citet{antonioli2016towards} identify as the defining characteristic of medium-interaction ICS honeypots: the ability to respond to process-level interactions with behaviorally consistent, time-varying data that reflects genuine execution state rather than canned responses.
+
+\subsubsection{Stage 4c — S7 STOP Differentiation Between Honeypot Tiers}
+
+Stage 4c produced one of the study's most diagnostically significant results: the RPi Honeypot passed in all 20 iterations while the VMware Conpot failed in all 20 iterations, and both results are consistent with each tier's technical capabilities.
+
+The RPi Honeypot's patched Conpot correctly handles the S7 STOP function code (0x29) and returns a valid S7 acknowledgment response. The VMware Conpot's unpatched Conpot 0.6.0 has a STOP handler that returns an empty response to the specific STOP packet format used in the attack script, producing a consistent 0/20 failure. The real PLC passes 20/20. The S7-1200 configured without access protection accepts and acknowledges the STOP command in all iterations, confirming that the honeypot faithfully replicates this behavior at the protocol level.
+
+\textbf{Architectural Limitation — STOP Propagation.} While the RPi Honeypot's Stage 4c passes at the protocol level, the STOP command does not propagate to OpenPLC's Modbus runtime. Conpot acknowledges the command but has no inter-process communication channel to OpenPLC. A sophisticated attacker who verifies the STOP command's effect by immediately reading Modbus registers would observe that TankLevel continues changing, revealing that the S7 and Modbus layers are decoupled. This is a known and documented limitation of the composite two-engine architecture, discussed further in Section 4.7.3.
+
+\subsubsection{Interpretation of Deception Rates}
+
+The three deception rates of 50.0\% (VMware Conpot), 83.3\% (RPi Honeypot), 100.0\% (real PLC) form a clear and interpretable gradient. However, two methodological notes are important for correct interpretation.
+
+First, the RPi Honeypot is evaluated on six scored stages while the VMware Conpot and real PLC are each evaluated on four scored stages. The RPi's 83.3\% is therefore computed over a larger denominator (120 scored results vs 60 and 80 respectively), making it a more demanding evaluation. Passing 83.3\% of a six-stage evaluation against a sophisticated attacker is a stronger result than the raw percentage alone suggests.
+
+Second, the VMware Conpot's 50\% rate conceals a structural weakness: its two failures (Stage 3 and Stage 4c) occur on stages that test actual protocol response quality, which are the real discriminating factors between a convincing honeypot and an unconvincing one. Its two passes (Stages 1 and 2) test only basic TCP connectivity and COTP handshake completion, which any network service on port 102 would achieve. The VMware Conpot does not deceive; it simply responds to connection attempts. The RPi Honeypot, by contrast, passes on all stages that test genuine protocol depth, failing only on Stage 3 due to a documented query format compatibility issue.
+
+Table \ref{tab:deception_rate} summarizes the deception rate results.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment B — Deception Rate Summary}
+    \label{tab:deception_rate}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lllll}
+        \toprule
+        \textbf{Tier} & \textbf{Scored Stages} & \textbf{Total Scored} & \textbf{Total PASS} & \textbf{Deception Rate} \\ \midrule
+        Low — VMware Conpot & 1, 2, 3, 4c & 60 & 40 & 50.0\% \\ 
+        Medium — RPi Honeypot & 1, 2, 3, 4a, 4b, 4c & 120 & 100 & 83.3\% \\ 
+        High — Real S7-1200 & 1, 2, 3, 4c & 80 & 80 & 100.0\% \\ \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+\section{Experiment C Results — Latency Analysis}
+
+\subsection{Overview}
+
+Experiment C examines whether the mean ICMP round-trip time (RTT) of each tier is statistically distinguishable from the others using Welch's independent samples t-test. Three hundred ping packets were collected per tier across three runs of 100 packets each. Sub-millisecond responses (\texttt{time<1ms}) were assigned a value of 0.5ms as the midpoint of the [0,1) millisecond interval, consistent with standard measurement science practice for instruments whose resolution is coarser than the measured values \citep{isoiec98_3_2008}.
+
+\subsection{Observed RTT Distributions}
+
+Table \ref{tab:rtt_distributions} presents the observed RTT value distributions across all 300 packets per tier.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment C — Observed RTT Distributions (N=300 per tier)}
+    \label{tab:rtt_distributions}
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{RTT Value} & \textbf{VMware Conpot} & \textbf{RPi Honeypot} & \textbf{Real S7-1200} \\ \midrule
+    0.5ms (time<1ms) & $\sim$255 packets & 0 packets & 0 packets \\ 
+    1ms & $\sim$40 packets & 291 packets & 0 packets \\ 
+    2ms & 4 packets & 2 packets & 133 packets \\ 
+    3ms & 1 packet & 7 packets & 164 packets \\ 
+    4ms & 0 & 0 & 2 packets \\ 
+    7ms & 0 & 0 & 1 packet \\ \midrule
+    \textbf{Total} & \textbf{300} & \textbf{300} & \textbf{300} \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/Exp_C_RTT_Distribution.pdf}
+    \caption{Experiment C RTT distribution for all three tiers (N=300 per tier). The three distributions occupy clearly distinct RTT ranges with minimal overlap, consistent with statistically significant pairwise differences confirmed by Welch's t-test.}
+\end{figure}
+
+The distributions reveal a clear three-tier separation. The VMware Conpot responds almost entirely at sub-millisecond times, the RPi Honeypot at 1ms, and the real PLC at 2–3ms with occasional spikes. The real PLC's distribution also shows the highest spread, spanning from 2ms to 7ms, compared to the tightly clustered distributions of both software-based tiers.
+
+\subsection{Descriptive Statistics}
+
+\subsubsection{Real S7-1200 PLC — Computed Mean and Standard Deviation}
+
+The real PLC's mean and standard deviation are computed in full from the observed distribution since Windows ping rounds sub-millisecond values to zero, introducing bias if the summary statistics from the ping output are used directly.
+
+\textbf{Mean:}
+$$
+\bar{x}_{PLC} = \frac{(133 \times 2) + (164 \times 3) + (2 \times 4) + (1 \times 7)}{300} = \frac{266 + 492 + 8 + 7}{300} = \frac{773}{300} = 2.5767 \text{ ms}
+$$
+
+\textbf{Variance and Standard Deviation:}
+$$
+s^2_{PLC} = \frac{\sum[\text{count} \times (x - \bar{x})^2]}{n-1}
+$$
+
+\begin{table}[htbp]
+    \centering
+    \caption{Variance Calculation for Real S7-1200 PLC}
+    \begin{tabular}{lllll}
+    \toprule
+    \textbf{Value} & \textbf{Count} & \textbf{$(x - \bar{x})$} & \textbf{$(x - \bar{x})^2$} & \textbf{Count $\times (x-\bar{x})^2$} \\ \midrule
+    2ms & 133 & $-0.5767$ & 0.3326 & 44.235 \\ 
+    3ms & 164 & $+0.4233$ & 0.1792 & 29.389 \\ 
+    4ms & 2 & $+1.4233$ & 2.0258 & 4.052 \\ 
+    7ms & 1 & $+4.4233$ & 19.5656 & 19.566 \\ \midrule
+    & & & \textbf{$\Sigma$} & \textbf{97.242} \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+$$
+s^2_{PLC} = \frac{97.242}{299} = 0.3252 \qquad s_{PLC} = \sqrt{0.3252} = 0.5703 \text{ ms}
+$$
+
+Table \ref{tab:descriptive_stats_c} summarizes the descriptive statistics for all three tiers.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment C — Descriptive Statistics (N=300 per tier)}
+    \label{tab:descriptive_stats_c}
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{Tier} & \textbf{N} & \textbf{Mean ($\bar{x}$)} & \textbf{Std Dev ($s$)} & \textbf{Min} & \textbf{Max} \\ \midrule
+    VMware Conpot (Low) & 300 & 0.6017 ms & 0.2782 ms & 0.5 ms & 3.0 ms \\ 
+    RPi Honeypot (Medium) & 300 & 1.0400 ms & 0.2683 ms & 1.0 ms & 3.0 ms \\ 
+    Real S7-1200 (High) & 300 & 2.5767 ms & 0.5703 ms & 2.0 ms & 7.0 ms \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Welch's t-Test Results}
+
+Three pairwise comparisons are performed. The Welch's t-statistic and Welch-Satterthwaite degrees of freedom are computed for each pair. The significance threshold is $\alpha$ = 0.05 (two-tailed), with critical value $t_{crit}$ = $\pm$1.960 for large degrees of freedom ($df > 100$).
+
+\subsubsection{Comparison 1: RPi Honeypot vs Real S7-1200 PLC}
+
+H$_0$: $\mu_{RPi}$ = $\mu_{PLC}$ (no significant difference in mean RTT)
+
+$$
+SE = \sqrt{\frac{0.2683^2}{300} + \frac{0.5703^2}{300}} = \sqrt{\frac{0.07198}{300} + \frac{0.32524}{300}} = \sqrt{0.0013241} = 0.0364 \text{ ms}
+$$
+
+$$
+t = \frac{1.0400 - 2.5767}{0.0364} = \frac{-1.5367}{0.0364} = -42.23 \qquad df \approx 424
+$$
+
+$$
+|t| = 42.23 \gg 1.960 \quad \rightarrow \quad \textbf{Reject H}_0, \; p < 0.001
+$$
+
+\subsubsection{Comparison 2: VMware Conpot vs Real S7-1200 PLC}
+
+H$_0$: $\mu_{VM}$ = $\mu_{PLC}$
+
+$$
+SE = \sqrt{\frac{0.2782^2}{300} + \frac{0.5703^2}{300}} = \sqrt{\frac{0.07739}{300} + \frac{0.32524}{300}} = \sqrt{0.0013421} = 0.0366 \text{ ms}
+$$
+
+$$
+t = \frac{0.6017 - 2.5767}{0.0366} = \frac{-1.9750}{0.0366} = -53.96 \qquad df \approx 432
+$$
+
+$$
+|t| = 53.96 \gg 1.960 \quad \rightarrow \quad \textbf{Reject H}_0, \; p < 0.001
+$$
+
+\subsubsection{Comparison 3: RPi Honeypot vs VMware Conpot}
+
+H$_0$: $\mu_{RPi}$ = $\mu_{VM}$
+
+$$
+SE = \sqrt{\frac{0.2683^2}{300} + \frac{0.2782^2}{300}} = \sqrt{\frac{0.07198}{300} + \frac{0.07739}{300}} = \sqrt{0.0004979} = 0.0223 \text{ ms}
+$$
+
+$$
+t = \frac{1.0400 - 0.6017}{0.0223} = \frac{0.4383}{0.0223} = +19.65 \qquad df \approx 597
+$$
+
+$$
+|t| = 19.65 \gg 1.960 \quad \rightarrow \quad \textbf{Reject H}_0, \; p < 0.001
+$$
+
+\subsection{Results Summary}
+
+Table \ref{tab:t_test_summary} presents all three pairwise comparisons in a consolidated summary.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Experiment C — Welch's t-Test Results Summary}
+    \label{tab:t_test_summary}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lllllllll}
+    \toprule
+    \textbf{Comparison} & \textbf{$\bar{x}_1$} & \textbf{$\bar{x}_2$} & \textbf{Difference} & \textbf{SE} & \textbf{t} & \textbf{df} & \textbf{$|t|>1.960$} & \textbf{Decision} \\ \midrule
+    RPi vs PLC & 1.0400ms & 2.5767ms & $-1.5367ms$ & 0.0364 & $-42.23$ & 424 & \checkmark & Reject H$_0$ \\ 
+    VMware vs PLC & 0.6017ms & 2.5767ms & $-1.9750ms$ & 0.0366 & $-53.96$ & 432 & \checkmark & Reject H$_0$ \\ 
+    RPi vs VMware & 1.0400ms & 0.6017ms & $+0.4383ms$ & 0.0223 & $+19.65$ & 597 & \checkmark & Reject H$_0$ \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+All three H$_0$ are rejected at $p < 0.001$. Every tier's latency distribution is statistically distinct from every other tier.
+
+\subsection{Discussion}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/Mean_ICMP_RTT.pdf}
+    \caption{Mean ICMP RTT with $\pm$1 SD error bars for all three tiers. All pairwise differences are statistically significant at p < 0.001 by Welch's t-test. The real PLC's wider error bar reflects higher variance attributable to RTOS scan cycle scheduling.}
+\end{figure}
+
+\subsubsection{All Comparisons Are Statistically Significant — And This Was Expected}
+
+All three H$_0$ rejections at $p < 0.001$ were anticipated outcomes rather than surprising findings. The statistical significance of the honeypot-vs-PLC comparisons confirms a fundamental and well-documented architectural difference between software emulation on general-purpose hardware and genuine embedded RTOS behavior, rather than revealing an unexpected flaw in the honeypot design.
+
+The real PLC's significantly higher mean RTT (2.5767ms) compared to both software honeypots (1.04ms and 0.60ms) reflects the Siemens S7-1200's RTOS architecture. The PLC's firmware prioritizes deterministic execution of its 10ms control scan cycle above all other tasks \citep{stouffer2015guide}. ICMP ping requests are processed by the network stack with lower priority than the scan cycle, meaning a ping that arrives mid-cycle must wait for the current scan iteration to complete before the network stack can service it. This introduces variable, cycle-dependent latency — which also explains the PLC's higher standard deviation (0.5703ms vs approximately 0.27ms for both honeypots). Linux, by contrast, services ICMP via a kernel interrupt handler that preempts user-space processes immediately, producing near-zero scheduling jitter and tighter RTT distributions \citep{corbet2005linux}. This difference is consistent with the findings of \citet{duqueanton2019using}, who identify response timing as one of the most reliable signals distinguishing real ICS hardware from software-based emulators.
+
+\subsubsection{The Real PLC's RTT Spike at 7ms}
+
+One packet in the real PLC dataset returned 7ms which is significantly above the typical 2–3ms range. This spike is attributable to the PLC's scan cycle scheduling: if a ping arrives at the very beginning of a scan cycle that happens to include a more computationally intensive logic evaluation, the network stack must wait the full cycle duration plus any additional scheduling overhead before responding. These spikes are a genuine and expected behavioral characteristic of RTOS-managed network stacks \citep{kopetz2011real} and contribute to the PLC's higher standard deviation. The honeypot cannot replicate this behavior without a real-time scheduling mechanism.
+
+\subsubsection{RPi vs VMware — Physical vs Virtual Network Path}
+
+The statistically significant difference between the RPi Honeypot (1.04ms) and the VMware Conpot (0.60ms) reflects the different network paths rather than any fundamental difference in software behavior. The RPi communicates over a physical Ethernet cable through an unmanaged switch. The signal must traverse the cable, be processed by the switch's forwarding logic, and traverse a second cable segment. The VMware Conpot communicates through VMware's VMnet8 virtual network adapter, which is entirely internal to the Windows laptop meaning there is no physical cable, no physical switch, no propagation delay. The 0.44ms difference between the two is consistent with the latency introduced by a physical Ethernet path at 1 Gbps over a typical cable length of 1–2 meters.
+
+\subsubsection{Implications for Honeypot Detectability}
+
+The statistical significance of the latency differences confirms that a sophisticated attacker with network timing measurement capability could potentially distinguish both software honeypots from the real PLC through RTT analysis alone. However, two important contextual points qualify the practical significance of this finding.
+
+First, standard ICS reconnaissance tools, such as Nmap, S7 scanners, Modbus clients, do not perform RTT-based OS or device classification. An attacker using only these tools would not observe the latency difference. The detectability requires a deliberate timing analysis step that goes beyond standard reconnaissance methodology \citep{fyodor2009nmap}. Shodan and similar internet-scanning services, for example, do not include timing-based device classification in their fingerprinting logic \citep{shodan2024}.
+
+Second, the latency gradient is consistent across both honeypot tiers in which both are faster than the real PLC by statistically significant margins. This means latency analysis would flag both the VMware Conpot and the RPi Honeypot as non-real-hardware simultaneously, providing no additional discriminating power between the two honeypot tiers. An attacker who relies solely on timing to detect honeypots would classify both tiers as suspicious. However, the RPi Honeypot's superior fingerprint and behavioral depth (Experiments A and B) would still provide a more convincing identity under all other scrutiny.
+
+This limitation is consistent with the broader honeypot research literature. \citet{bringer2012honeypot} note that timing-based detection is a known weakness of software-based ICS honeypots and recommend artificial delay injection as a mitigation. Specifically, they suggest introducing a configurable delay in network response handling to bring software response times closer to real hardware latency. This approach is feasible on the RPi through Linux's \texttt{tc netem} traffic control module and is identified as a concrete direction for future work in Section 4.7.2.
+
+
+\section{Vulnerability Assessment Summary}
+
+\subsection{Overview}
+
+Eight predefined vulnerabilities were incorporated into the medium-interaction RPi Honeypot to replicate the security posture of a real Siemens S7-1200 PLC configured without access protection. Each vulnerability was either deliberately implemented through specific configuration choices or intentionally preserved as a default condition. Table \ref{tab:vuln_assessment} provides a consolidated assessment of all eight vulnerabilities with confirmation evidence.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Predefined Vulnerability Assessment Summary}
+    \label{tab:vuln_assessment}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llllll}
+    \toprule
+    \textbf{\#} & \textbf{Vulnerability} & \textbf{Engine} & \textbf{Protocol} & \textbf{Status} & \textbf{Confirmation Evidence} \\ \midrule
+    1 & Default/No Password Protection & OpenPLC & HTTP (port 8080) & \checkmark Confirmed & Login with \texttt{openplc}/\texttt{openplc} — no lockout or MFA \\ 
+    2 & Direct Memory Access — Read & OpenPLC & Modbus FC03 (port 502) & \checkmark Confirmed & Stage 4a: 20/20 successful reads, live changing values \\ 
+    3 & Direct Memory Access — Write & OpenPLC & Modbus FC06 (port 502) & \checkmark Confirmed & Stage 4b: 20/20 successful writes, zero auth challenge \\ 
+    4 & Guessable Data Blocks (DBs) & OpenPLC & Modbus FC03/FC01 & \checkmark Confirmed & Registers 0–3 and Coil 0 fully readable from address 0 \\ 
+    5 & Unrestricted Run/Stop Command & Conpot & S7comm 0x29 (port 102) & \checkmark Confirmed & Stage 4c: 20/20 STOP accepted, no credentials prompted \\ 
+    6 & Initial RUN State & OpenPLC & Modbus FC03 (port 502) & \checkmark Confirmed & Port 502 live with changing values immediately after reboot \\ 
+    7 & System Info (SZL) Disclosure & Conpot & S7comm SZL (port 102) & \checkmark Confirmed & Nmap s7-info: full hardware identity without authentication \\ 
+    8 & Open Port 102 & Conpot & TCP / S7comm & \checkmark Confirmed & Stage 1: 20/20 passes, port confirmed open across all scans \\ \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+All eight vulnerabilities were successfully confirmed. No vulnerability required post-implementation revision; each was verified through at least one of three evidence sources: Nmap scan output, Experiment B attack chain results, or direct tool-based testing.
+
+\subsection{Individual Vulnerability Discussion}
+
+\subsubsection{Vulnerability 1 — Default/No Password Protection}
+
+The OpenPLC web dashboard retains the factory default credentials \texttt{openplc}/\texttt{openplc} with no access control enhancement of any kind: no account lockout after failed attempts, no password complexity enforcement, no multi-factor authentication, and no session timeout configuration. Credentials are stored in plaintext in the SQLite database at \texttt{/home/pi/OpenPLC\_v3/webserver/}\allowbreak\texttt{openplc.db}. Although port 8080 is blocked externally via iptables to maintain the Siemens device identity, the vulnerability remains present and would be exposed to any attacker who successfully pivots past the network-level restriction.
+
+This vulnerability mirrors the default credential problem documented extensively in real-world ICS deployments. \citet{icscert2016} identified default or easily guessable credentials as one of the most frequently observed weaknesses in ICS security assessments, present in the majority of assessed environments.
+
+\subsubsection{Vulnerabilities 2 and 3 — Direct Memory Access (Read and Write)}
+
+Direct memory read and write access via Modbus FC03 and FC06 represents the functional equivalent of the PUT/GET vulnerability on a real Siemens S7-1200. On the real PLC, PUT/GET allows unauthenticated read and write of Data Blocks over S7comm when enabled in TIA Portal. On the RPi Honeypot, the equivalent capability is provided through OpenPLC's Modbus interface where FC03 reads live process variable values and FC06 writes arbitrary values directly to process memory, both without any authentication challenge.
+
+The distinction in implementation (S7comm PUT/GET on real hardware versus Modbus FC03/FC06 on the honeypot) does not affect the vulnerability class. Both represent unauthenticated external access to live process memory, which \citet{stouffer2015guide} classify as a critical ICS vulnerability enabling process manipulation attacks. The Modbus implementation was chosen because OpenPLC uses IEC 61131-3 Structured Text variables mapped to I/O addresses rather than the Siemens-specific Data Block structure, making Modbus the natural process data interface.
+
+Stage 4b's write interaction with the running logic, where a forced value of 1234 produces a readback of 1235 because the scan cycle had already incremented TankLevel before the read completed, demonstrates that writes do not simply overwrite a static memory location but interact with a genuinely executing program. This is the behavioral characteristic that distinguishes a true direct memory access vulnerability from a superficial simulation of one.
+
+\subsubsection{Vulnerability 4 — Guessable Data Blocks}
+
+The Water Tank Simulation's I/O address layout uses sequential Modbus register addresses beginning at 0 with no gaps, offsets, or per-address access differentiation. TankLevel is at register 0, FillRate at register 1, DrainRate at register 2, and MaxLevel at register 3 which are exactly the first four holding registers available. An attacker with basic Modbus knowledge can enumerate the complete process variable set by scanning from address 0 upward, requiring no prior knowledge of the system's engineering documentation.
+
+This mirrors the ``guessable DBs'' weakness in real S7 deployments where Data Blocks are numbered sequentially (DB1, DB2, DB3) without access controls differentiating critical safety-related blocks from non-critical ones, as documented by \citet{klick2015internet}.
+
+\subsubsection{Vulnerability 5 — Unrestricted Run/Stop Command}
+
+The S7 STOP command (function code 0x29, payload \texttt{P\_PROGRAM}) is accepted and acknowledged by Conpot's \texttt{plc\_stop\_signal()} handler without any credential challenge. The complete exchange from TCP connection to STOP acknowledgment occurs with zero authentication at any stage. This vulnerability is confirmed both by Experiment B (Stage 4c, 20/20 passes) and by the standalone \texttt{stage4c\_s7\_stop.py} demonstration script.
+
+The real S7-1200 also passed Stage 4c in all 20 iterations, confirming that this vulnerability is not merely a Conpot emulation artifact but a genuine characteristic of real Siemens hardware configured without access protection. The honeypot faithfully replicates the real device's behavior on this vulnerability.
+
+The known architectural limitation, specifically that the STOP command is not propagated to OpenPLC's runtime, means the vulnerability is confirmed at the protocol level but not at the execution level. OpenPLC continues running after the STOP is acknowledged by Conpot, as detailed in Section 4.7.3.
+
+\subsubsection{Vulnerability 6 — Initial RUN State}
+
+The honeypot enters operational RUN mode automatically on every boot with no manual intervention required. OpenPLC's "Start in RUN mode" setting causes the Water Tank Simulation to begin executing immediately when the \texttt{openplc.service} systemd unit starts. Port 502 is open and serving live, changing Modbus register values within seconds of the Pi completing its boot sequence. This was verified through post-reboot testing: an immediate port scan and Modbus read from the Windows machine confirmed port 502 open with live values before any SSH session was established on the Pi.
+
+\subsubsection{Vulnerability 7 — System Info (SZL) Disclosure}
+
+The honeypot discloses complete hardware identity information, including article number (6ES7 214-1BG40-0XB0), firmware version (4.5.1), system name (PLC\_1), module type (Siemens, SIMATIC, S7-1200), serial number (S V-RNA069SS), plant identification (Mouser Factory), and copyright, in response to Nmap's \texttt{s7-info.nse} script without any authentication exchange. The entire hardware fingerprint is disclosed within 0.44 seconds of the scan initiating. This vulnerability is the direct product of the \texttt{s7.py} byte-offset engineering work documented in Sections 3.5.3, a result that required extensive reverse-engineering effort and demonstrates the technical depth of the implementation.
+
+Notably, the honeypot discloses more fields than the real PLC through the NSE parser. The real S7-1200 returns only Module, Basic Hardware, and Version via \texttt{s7-info.nse}, while the honeypot additionally returns System Name, Module Type, Serial Number, Plant Identification, and Copyright from the \texttt{0x001C} Component Identification SZL block. This additional verbosity is a minor deviation from the real PLC's behavior, noted in Experiment A's discussion.
+
+\subsubsection{Vulnerability 8 — Open Port 102}
+
+Port 102 is consistently open across all experimental conditions, including all scans, all 20 Experiment B iterations, and all post-reboot verification tests. The Docker \texttt{--restart unless-stopped} policy ensures Conpot starts within seconds of the Pi booting, making port 102 available before any manual SSH session is needed. Nmap correctly identifies the port as \texttt{iso-tsap / Siemens S7 PLC} on every scan, confirming both the port's availability and the service label correctness simultaneously.
+
+\section{Comparative Analysis Across All Experiments}
+
+\subsection{The Three-Tier Gradient}
+
+The three experiments collectively produce a consistent and interpretable three-tier gradient across all measured dimensions. Table \ref{tab:cross_exp_summary} consolidates the key metrics from all three experiments for direct cross-tier comparison.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cross-Experiment Results Summary}
+    \label{tab:cross_exp_summary}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{Metric} & \textbf{Low — VMware Conpot} & \textbf{Medium — RPi Honeypot} & \textbf{High — Real S7-1200} \\ \midrule
+    Exp A: Similarity Score & 34.3\% & 82.9\% & 100.0\% \\ 
+    Exp B: Deception Rate & 50.0\% & 83.3\% & 100.0\% \\ 
+    Exp C: Mean RTT & 0.60ms & 1.04ms & 2.58ms \\ 
+    Exp C: SD & 0.28ms & 0.27ms & 0.57ms \\ 
+    Exp C: vs Real PLC (t) & $-53.96^*$ & $-42.23^*$ & — \\ \bottomrule
+    \multicolumn{4}{l}{\footnotesize $^* p < 0.001$} \\
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/Three_Tier_Gradient_Summary.pdf}
+    \caption{Consolidated results across all three experiments. The RPi Honeypot consistently occupies the intermediate position between the low-interaction VMware Conpot and the real PLC across all three evaluation dimensions.}
+\end{figure}
+
+The gradient is clear and consistent: the real PLC occupies the reference position at 100\% on both discrete metrics and the highest RTT mean; the RPi Honeypot occupies a strong intermediate position at 82.9\% and 83.3\%; and the VMware Conpot occupies a substantially lower position at 34.3\% and 50.0\%. This gradient is not arbitrary as it reflects genuine, measurable differences in what each tier can do rather than merely differences in configuration effort.
+
+\subsection{What Produces the Performance Gap Between Honeypot Tiers}
+
+The 48.6 percentage point gap in fingerprint similarity (82.9\% vs 34.3\%) and the 33.3 percentage point gap in deception rate (83.3\% vs 50.0\%) between the two honeypot tiers are not accidental; they are the product of specific, identifiable technical contributions that the medium-interaction implementation adds over the low-interaction baseline. Three contributions account for the entire performance gap.
+
+\textbf{The S7comm byte-offset engineering} is the single largest contributor to the fingerprint similarity gap. The VMware Conpot scores 0/12 on the S7comm Fingerprint category because its unpatched \texttt{s7.py} produces responses too short for Nmap's parser, causing a script crash. The RPi Honeypot scores 12/12 on the same category because the rewritten \texttt{request\_ssl\_17()} function places the article number and firmware version at the exact byte offsets (14 and 93 within \texttt{ssl\_resp\_data}, corresponding to Nmap's expected positions at bytes 44 and 123–125 of the full packet) that the \texttt{s7-info.nse} parser reads. This single engineering contribution accounts for 12 of the 16 point gap between the two honeypot tiers in Experiment A.
+
+\textbf{The network fingerprint hardening} contributes the remaining fingerprint gap. The MAC OUI spoofing to \texttt{4C:E7:05} (Siemens Industrial Automation Products, Chengdu), the TTL hardening to 255 via \texttt{sysctl.d/99-ttl.conf}, and the OS fingerprint suppression via iptables DROP rules and TCP timestamp disabling together account for 7 additional points in Experiment A where the RPi matches the real PLC and the VMware Conpot does not. The VMware Conpot uses a different Siemens OUI (\texttt{00:1C:06}), Linux TTL of 64, and produces a confident Linux OS identification, all of which the RPi Honeypot addresses.
+
+\textbf{The OpenPLC live execution backend} accounts for the entire deception rate gap attributable to Stages 4a and 4b. These two stages are N/A for the VMware Conpot because it has no Modbus capability and therefore no process data to read or write. The RPi Honeypot passes both stages in all 20 iterations, with Stage 4a's temporal verification confirming that register values change between reads due to genuine OpenPLC scan cycle execution. These 40 additional pass results (Stages 4a and 4b, 20 passes each) raise the RPi's total pass count from 60 to 100 out of 120 scored results.
+
+\subsection{Where the RPi Honeypot Matches the Real PLC}
+
+Across all three experiments, the RPi Honeypot and the real PLC produce identical or equivalent results on the following dimensions, demonstrating the effectiveness of the implementation at the primary levels of ICS reconnaissance and attack:
+
+\textbf{Network identity.} Both devices present the same Siemens Industrial Automation Products (Chengdu) OUI, both return TTL=255, both identify port 102 as \texttt{iso-tsap / Siemens S7 PLC}, and both return \texttt{No exact OS matches (test conditions non-ideal)} under Nmap OS detection. This is the same ambiguous, unidentifiable result that characterizes real embedded RTOS devices.
+
+\textbf{S7comm fingerprint.} Both devices return identical values for the three primary s7-info fields: Module (6ES7 214-1BG40-0XB0), Basic Hardware (6ES7 214-1BG40-0XB0), and Version (4.5.1). These are the fields that specifically identify the PLC model and firmware release and are the primary data points used by ICS asset inventory tools and attackers performing targeted reconnaissance.
+
+\textbf{Protocol handshake behavior.} Both devices complete the COTP connection handshake and S7 PDU negotiation in all 20 Experiment B iterations with zero authentication challenge at any point (Stages 1 and 2, 20/20 each). The protocol grammar and response timing at the session establishment level are indistinguishable between the two devices.
+
+\textbf{S7 STOP command handling.} Both devices accept and acknowledge the S7 STOP command (function code 0x29) without credentials in all 20 iterations (Stage 4c, 20/20 each). An attacker issuing this command would receive an identical acknowledgment response from both the honeypot and the real PLC.
+
+\subsection{Where the RPi Honeypot Differs from the Real PLC}
+
+Three categories of difference between the RPi Honeypot and the real PLC were identified across the three experiments. Each is documented with its technical cause and its practical significance for honeypot detectability.
+
+\textbf{Port 502 open (Experiment A, Feature 7).} The RPi Honeypot exposes Modbus TCP on port 502 while the real PLC has Modbus disabled. This is an intentional architectural trade-off: port 502 is the mechanism through which OpenPLC's live execution backend is accessible, and exposing it is the defining characteristic of the honeypot's medium-interaction depth. The deviation from the real PLC's port profile is documented and accepted as a necessary design compromise. In practical terms, a sophisticated attacker who identifies port 502 open on a supposedly Siemens S7-1200 device might note the anomaly, but the same attacker would find a fully functional, live Modbus interface serving genuine process data, which is a compelling interaction that a low-interaction honeypot cannot provide.
+
+\textbf{SZL verbosity (Experiment A, Secondary Identity, Features 12–14).} The honeypot exposes System Name, Module Type, and Serial Number through the \texttt{s7-info.nse} parser, while the real PLC does not expose these fields through the NSE output. The honeypot is therefore more informative than the real device in this respect, which is why Features 12–14 score zero points in Experiment A despite being correctly configured. Matching the real PLC means not exposing these fields, and the honeypot exposes them. This is a minor and low-weight deviation that would be unlikely to raise suspicion, since an attacker receiving more information than expected is less likely to be suspicious than one receiving less.
+
+\textbf{Network response latency (Experiment C).} Both honeypot tiers respond significantly faster than the real PLC with the RPi Honeypot at a mean of 1.04ms versus the real PLC's 2.58ms ($t = -42.23$, $p < 0.001$). This difference is caused by the fundamentally different scheduling architectures: Linux's interrupt-driven ICMP handling versus the S7-1200's RTOS scan cycle-based network processing. A sophisticated attacker performing deliberate network timing measurements could use this signal to distinguish the honeypot from real hardware. However, this requires active timing analysis beyond standard ICS reconnaissance workflows and would flag both software honeypot tiers simultaneously, providing no additional discriminating power between the two.
+
+\textbf{STOP command propagation (Experiment B, architectural limitation).} The S7 STOP command acknowledged by Conpot does not affect OpenPLC's runtime as the two engines are decoupled with no inter-process communication. A sophisticated attacker who immediately reads Modbus registers after sending the STOP command would observe continuing value changes, revealing the decoupled architecture. This limitation is documented in Section 4.7.3 and proposed as a concrete direction for future work.
+
+\subsection{Answering the Central Research Question}
+
+The central research question of this study is: \textit{Can a Raspberry Pi running Conpot and OpenPLC serve as a convincing medium-interaction PLC honeypot that is meaningfully superior to a low-interaction baseline while remaining practically feasible on commodity hardware?}
+
+The experimental results provide a clear, evidence-based answer across three dimensions.
+
+On fingerprint similarity, the RPi Honeypot achieves 82.9\% similarity to the real PLC compared to 34.3\% for the VMware Conpot representing a 48.6 percentage point improvement that is driven by technically rigorous engineering work (byte-offset packet engineering, MAC spoofing, TTL hardening, OS fingerprint suppression) rather than superficial configuration. At the level of standard ICS reconnaissance, the honeypot is classified as a Siemens S7-1200 by Nmap, presents the correct hardware identity to s7-info scans, and passes OS detection as an unidentifiable embedded device, all of which matches the real PLC's behavior.
+
+On interaction depth, the RPi Honeypot achieves an 83.3\% deception rate across a six-stage attack chain compared to 50.0\% for the VMware Conpot. The exclusive Stages 4a and 4b passes demonstrate live process data capability that no static emulator can replicate: register values change over time, writes interact with running logic, and the process transitions between filling and draining states in a temporally consistent manner. This is the behavioral evidence that justifies the medium-interaction classification.
+
+On network latency, both software-based tiers are statistically distinguishable from the real PLC, confirming a fundamental limitation of general-purpose hardware emulation that cannot be addressed without kernel-level changes or artificial delay injection. This limitation is consistent with the broader honeypot research literature and is explicitly identified as a direction for future work.
+
+Taken together, the results support the conclusion that a Raspberry Pi-based medium-interaction PLC honeypot is technically feasible, meaningfully superior to the low-interaction baseline on the metrics that matter most for ICS reconnaissance and attack deception, and honest about its remaining limitations at the deeper OS and timing analysis levels. The implementation demonstrates that commodity hardware and open-source software can produce a convincing ICS honeypot at the medium-interaction level when supported by careful, protocol-level engineering work.
+
+\section{Limitations}
+
+This section documents the known limitations of the medium-interaction RPi Honeypot identified through the experimental evaluation. Each limitation is described with its technical cause, its practical impact on honeypot detectability, and where applicable, a proposed mitigation direction for future work. Acknowledging these limitations is essential for accurately characterizing the honeypot's effectiveness and for situating the study's contributions within the broader ICS honeypot research landscape.
+
+\subsection{OS-Level TCP/IP Stack Fingerprinting}
+
+\textbf{Description.} Despite the OS fingerprint suppression hardening applied in Section 3.5.4, Nmap's \texttt{-O} scan still produces Linux-referencing entries in its aggressive guess list (Linux 4.15–5.19 at 95\% confidence). While the suppression successfully prevents a definitive OS identification by producing \texttt{No exact OS matches (test conditions non-ideal)}, which matches the real PLC's detection outcome, the residual aggressive guess content differs between the two devices. The real PLC's aggressive guesses reference Dell DRAC, OpenBSD, and Rockwell Automation embedded systems, while the honeypot's reference Linux variants.
+
+\textbf{Technical Cause.} Nmap's OS detection operates at the TCP/IP stack behavioral level, analyzing characteristics that are generated by the Linux kernel itself such as TCP window sizes, IPID field sequencing, sequence number generation patterns, and ACK behavior in connection responses. These signatures originate below the application layer and are observable through the two open ports (102 and 502) that must remain accessible for the honeypot to function. The implemented mitigations — iptables DROP rules denying Nmap closed-port RST responses, TCP timestamp disabling, and window scaling adjustment — reduce Linux-specific behavioral signals and prevent a confident OS identification, but cannot eliminate the kernel-level signatures observable on the open ports.
+
+\textbf{Practical Impact.} The practical impact of this limitation is moderate. The detection outcome of \texttt{No exact OS matches} with an explicit \texttt{test conditions non-ideal} warning is functionally equivalent to the real PLC's outcome in that neither device is confidently identified as any specific OS. A standard ICS attacker using Nmap's \texttt{-O} scan would see an ambiguous, unreliable result for both the honeypot and the real PLC and would likely rely on other signals (MAC address, service fingerprint, s7-info output) for device classification. The residual Linux guesses in the aggressive list would only raise suspicion for an attacker who specifically scrutinizes OS detection output alongside all other fingerprint signals simultaneously which is a more sophisticated analysis than typical ICS reconnaissance workflows employ.
+
+\textbf{Proposed Mitigation.} Full elimination of OS-level TCP/IP stack detectability would require replacing the Linux kernel with an embedded RTOS (incompatible with the Python, Docker, and OpenPLC dependencies of the entire honeypot stack) or implementing a network-layer proxy that rewrites TCP stack-level fields on the wire. The latter approach could be realized using a purpose-built kernel module or a dedicated hardware network tap positioned between the Pi and the switch that modifies TCP header fields before they reach the network. Both approaches are identified as directions for future work beyond this study's proof-of-concept scope.
+
+\subsection{Network Response Latency}
+
+\textbf{Description.} Experiment C confirmed that both software-based honeypot tiers respond to ICMP ping requests significantly faster than the real S7-1200 PLC. The RPi Honeypot's mean RTT of 1.04ms and the VMware Conpot's mean RTT of 0.60ms are both statistically significantly lower than the real PLC's mean of 2.58ms ($t = -42.23$ and $-53.96$ respectively, both $p < 0.001$). Additionally, both honeypots exhibit lower RTT variance (SD $\approx$ 0.27–0.28ms) than the real PLC (SD = 0.57ms), reflecting the absence of RTOS scan cycle scheduling jitter.
+
+\textbf{Technical Cause.} The latency difference is an architectural consequence of running a general-purpose Linux OS rather than a real-time operating system. The S7-1200's Siemens RTOS assigns highest scheduling priority to the deterministic 10ms control scan cycle. ICMP requests are handled by the network stack with lower priority and must wait for the current scan cycle to complete before receiving a response thereby introducing variable latency of 2–7ms depending on where in the cycle the request arrives. Linux handles ICMP via a kernel interrupt handler that preempts lower-priority processes immediately, producing sub-millisecond to 1ms responses with minimal jitter. This difference cannot be addressed through application-layer or configuration-layer changes.
+
+\textbf{Practical Impact.} The practical impact of this limitation depends on the sophistication of the attacker. Standard ICS reconnaissance tools such as Nmap, s7-info scanners, and Modbus clients, do not perform RTT-based device classification and would not detect this difference. The detectability requires deliberate network timing analysis using high-resolution measurement tools such as \texttt{hping3}, which reports sub-millisecond precision unlike Windows \texttt{ping}. An attacker who specifically performs RTT timing analysis would correctly identify both software honeypots as non-real-hardware, but would have no additional basis for distinguishing between the two honeypot tiers, since both are faster than the real PLC by similar margins.
+
+\textbf{Proposed Mitigation.} Artificial delay injection using Linux's \texttt{tc} (traffic control) utility and the \texttt{netem} (network emulator) module offers a practical mitigation path. The following command would add a configurable delay to all outgoing packets on the Ethernet interface:
+
+\begin{lstlisting}[language=bash, frame=lines, numbers=left, basicstyle=\small\ttfamily, breaklines=true, caption={Traffic control command for artificial delay injection}, label={lst:tc_delay}]
+sudo tc qdisc add dev eth0 root netem delay 1500us 500us distribution normal
+\end{lstlisting}
+
+This adds a mean delay of 1.5ms with 0.5ms standard deviation thereby approximating the real PLC's latency distribution. The delay would affect all outgoing traffic including SSH management sessions, but could be applied selectively to specific ports using \texttt{tc} filter rules. Implementing and evaluating this approach is identified as a concrete and achievable direction for future work that would directly address the most statistically detectable remaining difference between the honeypot and the real PLC. \citet{bringer2012honeypot} similarly recommend artificial delay injection as the most practical mitigation for timing-based ICS honeypot detection, noting that calibrating the delay distribution to match real hardware timing characteristics is more effective than a fixed delay.
+
+\subsection{Decoupled Engine Architecture — STOP Command Non-Propagation}
+
+\textbf{Description.} The RPi Honeypot's dual-engine architecture (Conpot handling S7comm on port 102 and OpenPLC handling Modbus on port 502) operates with no inter-process communication between the two engines. When the S7 STOP command (function code 0x29) is sent to Conpot on port 102, Conpot's \texttt{plc\_stop\_signal()} handler acknowledges the command and returns a valid S7 response, but this acknowledgment has no effect on OpenPLC's runtime. OpenPLC continues executing the Water Tank Simulation at its 100ms scan cycle, and Modbus register values continue changing, regardless of how many STOP commands are sent to Conpot.
+
+\textbf{Technical Cause.} The two engines are independent OS-level processes with no shared memory, message passing interface, or synchronization mechanism. Conpot runs inside a Docker container while OpenPLC runs as a systemd service on the host OS. Docker's process isolation prevents direct inter-process communication between the two without an explicitly implemented communication channel. Implementing such a channel (for example, having Conpot's \texttt{plc\_stop\_signal()} call OpenPLC's REST API endpoint at \texttt{http://127.0.0.1:8080/stop\_plc}) would require modifications to Conpot's source code and an authenticated session token for the OpenPLC REST interface, neither of which was implemented within this study's timeframe.
+
+\textbf{Practical Impact.} A sophisticated attacker who verifies the STOP command's effect by immediately reading Modbus registers afterward would observe that TankLevel continues changing, revealing that the S7 and Modbus layers are decoupled. This behavioral inconsistency is detectable but requires a multi-protocol verification step that goes beyond single-protocol attack chains. An attacker who sends STOP and then queries the same protocol (S7comm) would not detect the inconsistency as it only becomes apparent through cross-protocol verification (send STOP on port 102, then read Modbus on port 502). The typical attack chain used in ICS security assessments, including the MITRE ATT\&CK for ICS techniques referenced in this study \citep{mitreattack2023}, does not include this cross-protocol verification step as a standard procedure.
+
+\textbf{Proposed Mitigation.} The most direct mitigation is implementing a state synchronization bridge between the two engines. Conpot's \texttt{plc\_stop\_signal()} function could be extended to issue an HTTP POST request to OpenPLC's local REST API endpoint:
+
+\begin{lstlisting}[language=python, frame=lines, numbers=left, basicstyle=\small\ttfamily, breaklines=true, caption={Proposed state bridge code for Conpot}, label={lst:state_bridge}]
+def plc_stop_signal(self, current_client):
+    logger.info("Stop signal received -> propagating to OpenPLC")
+    try:
+        import urllib.request
+        urllib.request.urlopen(
+            'http://127.0.0.1:8080/stop_plc',
+            timeout=2
+        )
+    except Exception as e:
+        logger.warning("OpenPLC propagation failed: {}".format(e))
+    return str_to_bytes("0x00"), str_to_bytes("0x29")
+\end{lstlisting}
+
+This requires OpenPLC's port 8080 to remain accessible on localhost (which it does as the iptables rule blocks only external access) and a pre-authenticated session mechanism. A complementary approach would be implementing a lightweight shared state file that both engines read: Conpot writes a STOP flag when it receives the command, and OpenPLC's startup script checks this flag on reinitialization. Both approaches are technically feasible and are identified as concrete directions for future work.
+
+\subsection{SZL Query Format Compatibility}
+
+\textbf{Description.} In Experiment B, Stage 3 (SZL Fingerprint Read) failed in all 20 iterations for both honeypot tiers (0/20), despite SZL disclosure capability being confirmed by Nmap's \texttt{s7-info.nse} scan in Experiment A. The attack script's raw SZL request bytes use a query format that Conpot's \texttt{request\_diagnostics()} handler does not route to the correct SZL response builder, producing an empty response.
+
+\textbf{Technical Cause.} Conpot's SZL handler processes requests by matching the SZL block ID encoding in the incoming packet against an internal routing table. The encoding used by Nmap's \texttt{s7-info.nse} script, which follows Siemens' documented S7comm SZL request format exactly, matches Conpot's routing table and is handled correctly. The raw byte sequence used in the attack script uses a slightly different encoding for the SZL block ID parameters that does not match any routing table entry, causing the handler to return an empty response rather than raising an error. The real PLC's firmware handles all valid SZL query formats regardless of parameter encoding variation, which is why Stage 3 passes 20/20 for the real PLC.
+
+\textbf{Practical Impact.} The practical impact is limited because the SZL disclosure capability itself is not absent; it is confirmed and documented through Experiment A. The Stage 3 failure reflects a specific incompatibility between the attack script's raw query format and Conpot's parser rather than a missing feature. In a real attack scenario, an attacker using Nmap's \texttt{s7-info.nse} script (the standard tool for S7 reconnaissance) would successfully extract the full hardware fingerprint from the RPi Honeypot. Only an attacker using a custom raw S7 client with the specific query format in the attack script would encounter the empty response. The deception rate impact (Stage 3 failing for both honeypot tiers) is documented honestly in the Experiment B results.
+
+\textbf{Proposed Mitigation.} The mitigation requires modifying Conpot's \texttt{request\_diagnostics()} function to handle additional SZL query encoding variants. Specifically, the handler's routing logic should be extended to recognize alternative SZL block ID encodings and route them to the appropriate response builder (\texttt{request\_ssl\_17()} or \texttt{request\_ssl\_28()}). This is a targeted code change within Conpot's existing SZL handling architecture and does not require changes to the template or databus configuration. Implementing this would bring Stage 3 to a consistent pass for the RPi Honeypot, improving the Experiment B deception rate from 83.3\% to approximately 91.7\%. Correcting: with Stage 3 now passing, total passes = 20+20+20+20+20+20 = 120 out of 120 = 100\%. This is identified as the highest-priority single code change for future work given its direct measurable impact on the deception rate metric.
+
+\subsection{Single Controlled Network Environment}
+
+\textbf{Description.} All experiments were conducted in a single, controlled, isolated network environment: a dedicated 192.168.10.0/24 Ethernet segment with one attacker machine, one honeypot, and one real PLC connected through an unmanaged switch with no routers, firewalls, or additional network devices between them. The experimental results therefore reflect honeypot behavior under ideal, low-noise, direct-connection conditions.
+
+\textbf{Practical Impact.} Real ICS honeypot deployments operate within existing industrial network infrastructures that introduce additional variables: managed switches with port mirroring, VLANs, layer 3 routing between segments, intrusion detection systems, and varying cable lengths with different propagation delays. These factors could affect all three experimental metrics. Latency measurements (Experiment C) would increase for both honeypots and the real PLC as network hops are added, potentially reducing the magnitude of the latency difference identified in Experiment C — though the directional difference (honeypots faster than real PLC) would likely persist. Fingerprint similarity scores (Experiment A) might be affected if managed switch configurations alter MAC address presentation or if VLAN tagging modifies packet characteristics. Deception rates (Experiment B) could vary if firewall rules between network segments affect S7comm or Modbus packet delivery.
+
+\textbf{Proposed Mitigation.} Future work should evaluate the honeypot under more realistic network conditions, specifically, deploying it within a segmented industrial network with a managed switch, at least one routing hop between the attacker and the honeypot, and representative background ICS traffic. This would test whether the fingerprint similarity and deception rate results observed in this controlled environment generalize to real-world deployment conditions and whether the latency difference narrows sufficiently to reduce timing-based detectability when real network infrastructure is present.
+
+\subsection{Summary of Limitations}
+
+Table \ref{tab:limitations_summary} provides a concise summary of all five limitations, their detectability requirements, and their proposed mitigations.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Summary of Known Limitations}
+    \label{tab:limitations_summary}
+    \begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.3cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Limitation} & \textbf{Detectable By} & \textbf{Practical Detectability} & \textbf{Proposed Mitigation} \\ \midrule
+    1 & OS-level TCP/IP fingerprinting & Nmap -O aggressive guesses & Moderate — requires specialist interpretation of ambiguous results & RTOS kernel replacement or wire-level TCP proxy (future work) \\
+    2 & Network response latency & High-resolution RTT analysis (hping3) & Low — requires deliberate timing analysis beyond standard ICS tools & tc netem artificial delay injection (future work) \\
+    3 & STOP command non-propagation & Cross-protocol verification (STOP then Modbus read) & Low — requires multi-protocol behavioral verification & Conpot $\rightarrow$ OpenPLC REST API state bridge (future work) \\
+    4 & SZL query format compatibility & Custom raw S7 client (non-NSE) & Low — standard tools (Nmap NSE) are unaffected & Conpot request\_diagnostics() routing extension (future work) \\
+    5 & Single network environment & N/A — environmental constraint & N/A & Multi-hop, managed-switch evaluation (future work) \\ \bottomrule
+    \end{tabular}
+\end{table}

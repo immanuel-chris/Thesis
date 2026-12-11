@@ -1,0 +1,371 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 5 — CONCLUSION AND RECOMMENDATIONS
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Conclusion and Recommendations}
+    \thispagestyle{empty}
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+This chapter presents the conclusions drawn from the study's
+experimental findings in direct relation to its research questions
+and specific objectives, followed by recommendations for future
+research directions.
+
+%======================================================================
+\section{Conclusion}
+%======================================================================
+
+This study designed, implemented, and comparatively evaluated a
+baseline medium-interaction PLC honeypot on a Raspberry Pi 4 Model B
+that emulates the Siemens S7-1200 CPU 1214C. The honeypot was
+evaluated against a low-interaction VMware Conpot baseline and the
+real Siemens S7-1200 PLC across three structured experiments measuring
+fingerprint similarity, interaction depth, and network response
+latency. The following conclusions are drawn in direct correspondence
+with the study's research questions and specific objectives.
+
+\subsection{RQ1: Effective Methodology for Medium-Interaction PLC
+Honeypot Design and Implementation}
+
+The study established that an effective methodology for implementing
+a medium-interaction hardware PLC honeypot centers on three
+interdependent pillars: protocol-level emulation fidelity, network
+identity hardening, and live execution backend integration.
+
+For S7comm protocol emulation, the critical technical contribution
+was the reverse-engineering of Nmap's \texttt{s7-info.nse} byte-offset
+requirements and the corresponding rewrite of Conpot's
+\texttt{request\_ssl\_17()} function. The default Conpot implementation
+produced a response payload of approximately 36 bytes, far below
+the 125-byte threshold required by Nmap's parser, resulting in a
+Lua script crash on every scan. The rewritten function constructs a
+100-byte \texttt{ssl\_resp\_data} payload that places the article
+number at offsets 14 and 42, and the firmware version as three raw
+integer bytes at offset 93, corresponding to Nmap's expected byte
+positions 44, 72, and 123--125 respectively. This engineering was
+verified through a Python simulation before Docker rebuild, reducing
+failed build iterations and confirming the correct structure prior
+to deployment.
+
+Network identity hardening was achieved through four layered measures:
+MAC address spoofing to the Siemens Industrial Automation Products
+OUI (\texttt{4C:E7:05}) via NetworkManager's \texttt{cloned-mac-address}
+field; TTL hardening to 255 via \texttt{/etc/sysctl.d/99-ttl.conf};
+port profile matching via iptables REJECT rules on ports 80 and 161;
+and OS fingerprint suppression through iptables DROP rules on all
+non-service TCP ports combined with TCP timestamp and window scaling
+disabling via \texttt{/etc/sysctl.d/98-os-hide.conf}. Together these
+measures produced a scan profile that Nmap cannot confidently
+distinguish from a Siemens industrial device at the primary
+reconnaissance level.
+
+The complete methodology, including all configuration steps, commands,
+and persistence mechanisms, was documented to a level of detail
+sufficient for replication by other researchers targeting different
+Siemens PLC models with minimal adaptation.
+
+\subsection{RQ2: Dual-Engine Integration Superiority Over
+Low-Interaction Baseline}
+
+The study demonstrates that integrating Conpot and OpenPLC on a
+single Raspberry Pi in a deliberate protocol split architecture
+produces a deception environment that is measurably and substantially
+superior to a low-interaction software-only baseline.
+
+Conpot was assigned ownership of S7comm on port 102, providing
+hardened hardware fingerprint disclosure and protocol handshake
+handling. OpenPLC was assigned ownership of Modbus TCP on port 502,
+executing the Water Tank Simulation at a 100ms IEC 61131-3 scan
+cycle and serving time-varying process register values. The protocol
+split was implemented by disabling OpenPLC's built-in S7 Protocol
+server to eliminate port conflicts, and blocking all Werkzeug HTTP
+banner exposure via iptables to maintain the Siemens device identity.
+
+The superiority of this dual-engine architecture over the low-interaction
+VMware Conpot baseline is confirmed by both experiments. Experiment
+A shows a fingerprint similarity score of 85.7\% for the RPi
+Honeypot versus 40.0\% for the VMware Conpot, a 45.7 percentage
+point difference driven primarily by the S7comm Fingerprint category
+where the RPi scores 12/12 and the VMware Conpot scores 0/12 due
+to its unpatched \texttt{s7.py}. Experiment B shows a deception rate
+of 83.3\% for the RPi Honeypot versus 50.0\% for the VMware Conpot,
+with the RPi exclusively passing Stages 4a and 4b (Modbus live
+process read and unauthenticated write), which are entirely absent
+from the VMware Conpot due to its lack of Modbus capability. The
+changing register values in Stage 4a, with TankLevel values shifting
+by 11 units per second consistent with the 100ms scan cycle, provide
+direct behavioral evidence of genuine medium-interaction depth that
+no static emulator can reproduce.
+
+\subsection{RQ3: Similarity to the Real S7-1200 Across Three
+Evaluation Dimensions}
+
+Across the three evaluation dimensions, the RPi Honeypot achieved
+results that position it strongly as a convincing PLC deception
+device at the level of standard ICS reconnaissance and attack tools,
+with clearly documented residual differences at deeper analysis
+levels.
+
+On fingerprint similarity (Experiment A), the RPi Honeypot scored
+85.7\% (30/35 weighted points), achieving perfect scores on the two
+highest-weight categories: Critical Network Identity (12/12,
+including MAC OUI, TTL, port 102 service label) and S7comm
+Fingerprint (12/12, including Module, Basic Hardware, Version fields,
+and script success). These are the features that determine whether
+a scanner classifies the device as a real Siemens S7-1200. The
+real PLC scored 100\% (35/35) and the VMware Conpot scored 40\%
+(14/35).
+
+On interaction depth (Experiment B), the RPi Honeypot achieved a
+deception rate of 83.3\% (100/120 scored stage passes) across six
+attack stages and 20 iterations. The real PLC achieved 100\% and
+the VMware Conpot achieved 50\%. Both the RPi Honeypot and the real
+PLC passed Stages 1, 2, and 4c with 20/20 results, confirming that
+at the protocol session and CPU control levels, the honeypot is
+indistinguishable from the real device. The Stage 3 failure (0/20
+for both honeypot tiers) is attributable to a Conpot SZL query
+format compatibility issue rather than absent capability, as SZL
+disclosure is confirmed by Experiment A.
+
+On network response latency (Experiment C), Welch's t-test confirmed
+that all three tiers have statistically distinct mean RTT distributions
+(all pairwise comparisons: $p < 0.001$). The RPi Honeypot's mean
+RTT of 1.04ms is significantly lower than the real PLC's 2.58ms
+($t = -42.23$, $df \approx 424$), reflecting the fundamental
+difference between Linux interrupt-driven ICMP handling and the
+S7-1200's RTOS scan cycle scheduling. This latency gap is a
+detectable characteristic under deliberate timing analysis, though
+it requires tools beyond standard ICS reconnaissance workflows and
+is flagged as a limitation rather than an implementation failure.
+
+\subsection{RQ4: Identifiable Limitations and Proposed Mitigations}
+
+Five specific limitations of Raspberry Pi-based medium-interaction
+PLC emulation were identified and analyzed, each with a technically
+scoped mitigation proposal.
+
+The \textbf{OS-level TCP/IP stack fingerprint} limitation arises
+because the Linux kernel's TCP stack behavioral characteristics
+remain observable through the two open service ports (102 and 502),
+producing Linux-referencing entries in Nmap's aggressive OS guess
+list despite the probe-blocking measures applied. Full suppression
+would require kernel replacement, which is incompatible with the
+honeypot's software dependencies. Future work could explore
+wire-level TCP header rewriting via a dedicated hardware network
+tap or kernel module.
+
+The \textbf{network response latency gap} (mean 1.04ms vs 2.58ms
+for the real PLC) is a structural consequence of Linux's non-real-time
+scheduler responding to ICMP without scan cycle constraints.
+Artificial delay injection using Linux's \texttt{tc netem} traffic
+control module is proposed as a practical mitigation, calibrating
+the delay distribution to approximate the real PLC's timing
+characteristics.
+
+The \textbf{decoupled engine architecture} means that the S7 STOP
+command acknowledged by Conpot does not propagate to OpenPLC's
+runtime. A cross-protocol verification step by a sophisticated
+attacker would reveal this inconsistency. A REST API state bridge
+from Conpot's \texttt{plc\_stop\_signal()} to OpenPLC's local
+\texttt{/stop\_plc} endpoint is proposed as a direct and technically
+feasible mitigation.
+
+The \textbf{SZL query format compatibility} limitation causes Stage
+3 of the attack chain to fail for both Conpot instances because the
+raw SZL request bytes used in the attack script do not match the
+query format routed by Conpot's \texttt{request\_diagnostics()}
+handler. Extending Conpot's routing logic to recognize additional
+SZL block ID encoding variants is proposed as the highest-priority
+single code change for future work.
+
+The \textbf{single network environment constraint} means all results
+reflect direct Ethernet connections without intermediate routing
+hops, managed switches, or background traffic. Evaluation in a more
+realistic multi-hop topology is proposed as a necessary validation
+step before any production deployment consideration.
+
+\subsection{General Conclusion}
+
+The study confirms that a Raspberry Pi-based medium-interaction PLC
+honeypot is technically feasible, practically implementable using
+accessible open-source tools, and measurably superior to a
+low-interaction software baseline on the metrics most relevant to
+ICS deception effectiveness. At the network fingerprint and protocol
+interaction levels examined by standard ICS reconnaissance tools,
+the RPi Honeypot is indistinguishable from the real Siemens S7-1200
+PLC on all primary identification vectors. The remaining differences
+from the real PLC are documented, understood, and attributable to
+the architectural constraints of software emulation on general-purpose
+hardware. They do not undermine the honeypot's primary purpose but
+rather define the boundaries within which the proof-of-concept
+achieves its stated design goals.
+
+The study also demonstrates the value of a structured, multi-dimensional
+evaluation framework for honeypot assessment. Single-axis evaluations
+that measure only protocol response correctness cannot capture the
+full picture of deception effectiveness. The three-experiment approach
+used in this study, combining static fingerprint scoring, behavioral
+attack chain testing, and statistical timing analysis, provides a
+more complete and reproducible characterization of honeypot
+effectiveness.
+
+%======================================================================
+\section{Recommendations}
+%======================================================================
+
+Based on the findings and documented limitations of this study, the
+following recommendations are offered for future researchers and
+practitioners in the field of ICS honeypot development.
+
+\subsection{Artificial Delay Injection for Latency Calibration}
+
+The statistically significant RTT gap between the RPi Honeypot and
+the real PLC (1.04ms vs 2.58ms) is the most directly addressable
+remaining limitation. Future work should implement and evaluate
+artificial response delay using Linux's \texttt{tc qdisc netem}
+traffic shaping module:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Artificial delay injection to approximate PLC RTT},
+    label={lst:tc_netem}]
+sudo tc qdisc add dev eth0 root netem \
+  delay 1500us 500us distribution normal
+\end{lstlisting}
+
+A normally distributed delay with mean 1.5ms and standard deviation
+0.5ms would bring the RPi Honeypot's RTT distribution closer to the
+real PLC's observed mean of 2.58ms and SD of 0.57ms. Researchers
+should calibrate the \texttt{netem} parameters by profiling their
+specific target PLC's RTT distribution and applying the closest
+achievable approximation, verifying with the same Welch's t-test
+methodology used in Experiment C. This mitigation is recommended
+as the first implementation priority given its direct impact on the
+study's most statistically significant identified limitation.
+
+\subsection{Conpot-to-OpenPLC State Synchronization}
+
+To address the STOP command non-propagation limitation, future work
+should implement a state bridge between Conpot and OpenPLC. The
+most direct approach is extending Conpot's \texttt{plc\_stop\_signal()}
+function in \texttt{s7.py} to send an HTTP POST request to OpenPLC's
+local REST API when a STOP command is received:
+
+\begin{lstlisting}[language=python, frame=lines,
+    basicstyle=\footnotesize\ttfamily, breaklines=true,
+    caption={Proposed STOP propagation bridge in s7.py},
+    label={lst:stop_bridge}]
+def plc_stop_signal(self, current_client):
+    logger.info("STOP received - propagating to OpenPLC")
+    try:
+        import urllib.request
+        urllib.request.urlopen(
+            'http://127.0.0.1:8080/stop_plc', timeout=2)
+    except Exception as e:
+        logger.warning("OpenPLC propagation failed: {}".format(e))
+    return str_to_bytes("0x00"), str_to_bytes("0x29")
+\end{lstlisting}
+
+This requires OpenPLC's port 8080 to remain accessible on localhost
+(the iptables rules only block external access, not loopback) and
+a pre-authenticated session mechanism. A complementary lightweight
+approach uses a shared state file that both engines monitor, avoiding
+HTTP session management complexity. Both approaches are recommended
+for implementation and behavioral verification against the attack
+chain's cross-protocol STOP-then-Modbus-read test sequence.
+
+\subsection{SZL Query Format Extension in Conpot}
+
+To resolve the Stage 3 failure in Experiment B, future work should
+extend Conpot's \texttt{request\_diagnostics()} routing logic to
+handle additional SZL block ID encoding variants beyond the
+NSE-formatted query it currently accepts. This is a targeted code
+change within Conpot's existing SZL handling architecture and does
+not require changes to the template or databus configuration.
+Implementing this single change would bring Stage 3 to a consistent
+pass for the RPi Honeypot, improving the Experiment B deception
+rate from 83.3\% toward 100\%. It is recommended as the highest-priority
+single code change for future implementation.
+
+\subsection{Expanded Target PLC Emulation}
+
+This study targets exclusively the Siemens S7-1200 CPU 1214C. The
+methodology developed, particularly the byte-offset derivation process
+and the dual-engine protocol split architecture, is generalizable
+to other Siemens S7-series models by substituting the target device's
+article number, firmware version, and TSAP configuration. Future
+work should apply this methodology to additional target models,
+including the S7-300, S7-400, and S7-1500, as well as PLC platforms
+from other manufacturers including Rockwell Allen-Bradley, Schneider
+Electric, and Mitsubishi. This would validate the generalizability
+of the framework and broaden its applicability for organizations
+with diverse ICS environments.
+
+\subsection{Attack Chain Validation Against Real PLC Program
+Upload and Download}
+
+This study's attack chain demonstrates reconnaissance, data
+read/write, and CPU STOP against the real S7-1200, but does not
+test the upload or download of an actual control program. S7comm's
+\texttt{request\_download}, \texttt{download\_block},
+\texttt{end\_download}, \texttt{start\_upload}, and \texttt{upload}
+functions, mapped in Conpot's \texttt{param\_mapping} to
+\texttt{request\_not\_implemented()}, are precisely the mechanism
+Stuxnet used to replace a PLC's running logic with a malicious
+payload \citep{langner2011stuxnet}. Future work should extend the
+attack chain with a Stage~5 that attempts to download a benign test
+program to the real S7-1200 (configured with PUT/GET enabled, as
+in this study) and subsequently uploads it back to confirm the
+transfer succeeded, using a client library such as \texttt{python-snap7}
+or a captured TIA Portal download sequence replayed with a raw S7
+client. Success or failure should be recorded using the same 20-iteration,
+pass/fail methodology as Experiment~B. This would validate the
+Unrestricted Run/Stop vulnerability's most severe real-world
+counterpart (unauthorized program replacement) and, on the honeypot
+side, motivate implementing the corresponding Conpot handlers so
+that an attacker's full program upload/download workflow, not just
+individual commands, can be captured and studied.
+
+\subsection{Real-World Network Environment Evaluation}
+
+All experiments in this study were conducted on a single isolated
+Ethernet segment with no intermediate routing hops. Future deployments
+should evaluate the honeypot in more realistic network environments
+including segmented industrial networks with managed switches, VLAN
+configurations, and at least one routing hop between the attacker
+and the honeypot. This would test whether the fingerprint similarity
+and deception rate results generalize beyond the controlled laboratory
+environment and whether additional network infrastructure further
+reduces the latency gap observed in Experiment C.
+
+\subsection{Live Threat Intelligence Collection}
+
+This study was conducted in a closed, offline laboratory environment
+using simulated attack scenarios. A natural next step is deploying
+the RPi Honeypot in a semi-public or publicly accessible network
+environment to capture real-world attacker traffic targeting ICS
+infrastructure. Integrating logging and monitoring tools such as
+Conpot's built-in event logger, \texttt{tcpdump} packet capture,
+and a SIEM (Security Information and Event Management) platform
+would enable the collection of genuine ICS threat intelligence,
+including attacker scanning patterns, exploit payloads, and lateral
+movement techniques. This would transform the honeypot from a
+proof-of-concept evaluation platform into an operational threat
+intelligence collection system.
+
+\subsection{Automated Fingerprint Configuration Pipeline}
+
+The process of extracting a target PLC's fingerprint values (article
+number, firmware version, system name, serial number, TSAP) and
+configuring the honeypot template files accordingly was performed
+manually in this study. Future work should develop an automated
+configuration pipeline that accepts a target PLC's Nmap \texttt{s7-info}
+scan output and TSAP brute-force result, then automatically populates
+\texttt{template.xml} and \texttt{s7comm.xml} with the correct values
+and rebuilds the Docker image. This would reduce the time required
+to adapt the honeypot to a new target from several hours of manual
+configuration to a single automated command, significantly lowering
+the barrier to deployment for security researchers and practitioners.

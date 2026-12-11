@@ -1,0 +1,1417 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 3 METHODOLOGY
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Methodology}
+    \thispagestyle{empty}
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+%======================================================================
+\section{Research Design}
+%======================================================================
+
+This study follows a \textbf{design-and-implementation research methodology}
+combined with \textbf{comparative experimental evaluation}. The primary
+objective is to design, implement, and validate a medium-interaction
+industrial control system (ICS) honeypot on a Raspberry Pi that emulates
+a Siemens S7-1200 Programmable Logic Controller (PLC), and to evaluate
+its effectiveness relative to an established low-interaction honeypot
+baseline and a real high-interaction PLC deployment.
+
+\subsection{Research Approach}
+
+The study adopts a \textbf{proof-of-concept (PoC) design approach},
+appropriate when the research goal is to demonstrate technical feasibility
+rather than deliver a production-ready system. This approach is widely
+used in cybersecurity and honeypot research where controlled, reproducible
+conditions are required to isolate and measure specific system behaviors
+\citep{provos2004virtual}. The honeypot is not intended as a
+production-ready security tool but as a demonstration platform that
+validates whether commodity hardware and open-source software can
+replicate the network-visible behavior of real industrial hardware at
+a medium-interaction depth.
+
+The research is structured in two sequential phases:
+
+\begin{itemize}
+    \item \textbf{Phase 1 — Design and Implementation.} The
+    medium-interaction honeypot is designed and built on a Raspberry
+    Pi by integrating two open-source components: Conpot (for S7comm
+    protocol emulation and network fingerprint spoofing) and OpenPLC
+    (for live IEC 61131-3 control logic execution and Modbus TCP
+    process data exposure). A low-interaction baseline is configured
+    using a partially customized Conpot instance running on a VMware
+    virtual machine. The real Siemens S7-1200 PLC serves as the
+    high-interaction reference.
+
+    \item \textbf{Phase 2 — Comparative Experimental Evaluation.}
+    Three structured experiments evaluate the honeypot across three
+    complementary dimensions: network fingerprint similarity
+    (Experiment~A), interaction depth and deception capability under
+    an active attack chain (Experiment~B), and network response
+    latency (Experiment~C).
+\end{itemize}
+
+\subsection{Three-Tier Comparative Framework}
+
+The study evaluates three distinct tiers of interaction,
+consistent with the classification framework established in honeypot
+literature by \citet{spitzner2003honeypots} and later applied to
+ICS-specific contexts by \citet{wilhoit2013who} and
+\citet{antonioli2016towards}:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Three-Tier Comparative Framework}
+    \label{tab:three_tier}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{Tier} & \textbf{Interaction Level} &
+    \textbf{Implementation} & \textbf{IP Address} \\ \midrule
+    Low    & Low-interaction    & VMware Conpot (Ubuntu VM)      & 192.168.222.129 \\
+    Medium & Medium-interaction & RPi Honeypot (Conpot + OpenPLC) & 192.168.10.10 \\
+    High   & High-interaction   & Real Siemens S7-1200 PLC        & 192.168.10.30 \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+All three tiers are evaluated from the same attacker perspective, a
+Windows laptop running Nmap and custom Python attack scripts, to
+ensure consistent measurement conditions.
+
+\subsection{Target Device for Emulation}
+
+The target device selected for emulation is the \textbf{Siemens
+S7-1200 CPU 1214C AC/DC/Rly}, article number 6ES7~214-1BG40-0XB0,
+firmware version 4.5.1. This model was chosen because it is one of
+the most widely deployed entry-level PLCs in industrial automation
+environments, is well-documented in ICS security literature
+\citep{klick2015internet}, and has a well-known network fingerprint
+(S7comm on TCP port 102, RFC~1006/ISO-on-TCP transport layer)
+supported by Conpot's protocol emulation and recognized by standard
+network scanning tools including Nmap.
+
+\subsection{Scope}
+
+The study is scoped to \textbf{baseline medium-interaction emulation}
+— the honeypot replicates the network-visible behavior and
+protocol-level interactions of the target PLC observable by standard
+ICS reconnaissance and attack tools. It does not attempt to replicate
+the PLC's full internal behavior, physical I/O, or real-time
+deterministic scheduling characteristics.
+
+%======================================================================
+\section{System Architecture Overview}
+%======================================================================
+
+\subsection{Overall Architecture}
+
+The medium-interaction honeypot system is built on a \textbf{dual-engine
+architecture} that assigns different protocol responsibilities to two
+independent open-source components running concurrently on the same
+Raspberry Pi. This design was chosen after determining that no single
+tool could simultaneously provide a convincing, customizable S7comm
+protocol fingerprint and a genuinely executing control logic backend
+with live process data.
+
+The two engines operate on a \textbf{protocol split} basis:
+
+\begin{itemize}
+    \item \textbf{Conpot} (running inside a Docker container) owns
+    \textbf{TCP port 102} and handles all S7comm protocol interactions:
+    the RFC~1006/COTP session handshake, S7 PDU negotiation, System
+    Status List (SZL) responses that disclose hardware identity, and
+    S7 STOP command acknowledgment.
+
+    \item \textbf{OpenPLC} (running as a systemd-managed service) owns
+    \textbf{TCP port 502} and provides a live Modbus TCP server backed
+    by an executing IEC~61131-3 Water Tank Simulation program. Process
+    variable values change on every 100~ms scan cycle, providing
+    dynamic, time-varying data that a static emulator cannot replicate.
+\end{itemize}
+
+From an external attacker's perspective, both services appear as a
+single device on IP~address 192.168.10.10 with a consistent Siemens
+MAC address (4C:E7:05:3A:68:CF), presenting a coherent industrial
+device identity.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/sys_architecture.pdf}
+    \caption{Medium-Interaction PLC Honeypot System Architecture.
+    The dual-engine architecture showing Conpot handling S7comm on
+    port~102 and OpenPLC handling Modbus TCP on port~502, both
+    presenting as a single device on 192.168.10.10, alongside the
+    low-interaction VMware Conpot baseline and the real S7-1200
+    high-interaction reference.}
+    \label{fig:sys_architecture}
+\end{figure}
+
+\subsection{Component Descriptions}
+
+\subsubsection{Conpot (Protocol Emulation Layer)}
+
+Conpot is an open-source ICS/SCADA honeypot framework developed by
+the MushMush Foundation. In this study, it serves as the S7comm
+protocol emulation layer, handling the COTP connection handshake
+(RFC~1006 / ISO~8073), S7 PDU negotiation, and SZL responses that
+expose the PLC's hardware identity to scanners. Conpot is deployed
+inside a Docker container to isolate its Python dependencies from
+OpenPLC, and to enable port mapping, Docker's \texttt{-p~102:10201}
+flag allows Conpot to bind internally to the unprivileged port~10201
+while appearing externally on the standard S7comm port~102.
+
+\subsubsection{OpenPLC (Live Execution Layer)}
+
+OpenPLC is an open-source PLC runtime that implements the IEC~61131-3
+standard, the same programming standard used by commercial PLCs
+including Siemens, Allen-Bradley, and Schneider Electric
+\citep{alves2014openplc}. It executes a Water Tank Simulation written
+in Structured Text that cycles a tank level variable between 0 and
+100 on a 100~ms scan interval, exposing live process variables via
+Modbus TCP through I/O address mappings (\texttt{AT~\%QW0},
+\texttt{AT~\%QX0.0}, etc.).
+
+\subsubsection{Network Fingerprint Layer}
+
+Several OS-level configurations collectively present the RPi as a
+Siemens industrial device:
+
+\begin{itemize}
+    \item \textbf{MAC address:} NetworkManager's
+    \texttt{cloned-mac-address} sets eth0 to\\ \texttt{4C:E7:05:3A:68:CF},
+    sharing the Siemens Industrial Automation Products (Chengdu) OUI
+    with the real PLC.
+    \item \textbf{TTL:} \texttt{/etc/sysctl.d/99-ttl.conf} sets
+    \texttt{net.ipv4.ip\_default\_ttl=255}, matching the real PLC's
+    TTL response.
+    \item \textbf{Port profile:} iptables REJECT rules return TCP RST
+    on ports 80, 8080, and 8443, making them appear \texttt{closed}
+    to Nmap which matches the real PLC's behavior.
+\end{itemize}
+
+
+\subsection{Protocol Stack and Data Flow}
+
+When the attacker sends a packet, each descending layer, of its OSI model, adds its own header to the payload received from the layer above which is a process called encapsulation. At the Application layer, Nmap constructs the raw S7 SZL request bytes. The Session layer wraps these in COTP headers; the Transport layer wraps the result in a TPKT header, then in a TCP segment; the Network layer adds an IP header; and the Data Link layer adds an Ethernet frame header with source and destination MAC addresses. The complete frame is then transmitted as electrical signals over the cable. On the receiving end (the RPi), each ascending layer strips its own header and passes the remaining payload upward, a process called decapsulation, until the raw S7 bytes reach Conpot's application-layer handler.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/protocol_stack_diagram.pdf}
+    \caption{Protocol Encapsulation Stack for S7comm and Modbus TCP Communication}
+    \label{fig:protocol_stack}
+\end{figure}
+
+When an attacker sends an S7 request to the honeypot, the following
+sequence occurs: the Windows laptop's on-link static route directs
+traffic through the Ethernet interface; ARP resolves 192.168.10.10 to
+the spoofed Siemens MAC; the Linux kernel delivers the TCP payload to
+the correct process on port~102 or~502; for port~102, Docker's NAT
+rule redirects to Conpot on internal port~10201, which processes the
+S7 request and returns a crafted response; for port~502, OpenPLC
+returns live Modbus register values from the executing simulation.
+
+%======================================================================
+\section{System Flowchart}
+%======================================================================
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/system_flowchart.pdf}
+    \caption{System Flowchart of the RPi Honeypot Request Handling. Each
+    incoming packet is first filtered by the kernel and iptables, then
+    routed to Conpot (port~102), OpenPLC (port~502), or answered by
+    iptables alone (closed or filtered ports).}
+    \label{fig:system_flowchart}
+\end{figure}
+
+Figure~\ref{fig:system_flowchart} shows how the honeypot handles a single incoming packet. The Linux kernel accepts the frame under the spoofed Siemens MAC address, and the iptables INPUT chain decides what happens next. Packets for ports 80 and 161 receive a TCP reset, so the scanner reports them as closed, matching the real PLC. All other unneeded TCP and UDP traffic and ICMP timestamp or address-mask probes are dropped, so the scanner reports them as filtered and OS fingerprinting receives no usable data. Packets for port 102 are forwarded by Docker to Conpot, which completes the COTP and S7 negotiation without authentication and then routes the request by S7 function code: SZL reads return the engineered fingerprint, the STOP command (0x29) is acknowledged but not forwarded to OpenPLC, and unsupported codes return a ``not implemented'' reply. Packets for port 502 are handled by OpenPLC, which returns live register values for reads and applies writes on its next 100~ms scan cycle. The figure also shows which component is responsible for each response, and that the S7 and Modbus paths are independent, which is the decoupling limitation discussed in Section~4.7.3.
+
+%======================================================================
+\section{Hardware and Software Components}
+%======================================================================
+
+\subsection{Hardware Specifications}
+
+\subsubsection{Raspberry Pi 4 Model B}
+
+The Raspberry Pi 4 Model B was selected as the honeypot hardware
+platform based on four criteria: low cost, sufficient processing power
+to run two concurrent software engines, native Gigabit Ethernet for
+direct wired connectivity, and broad Linux OS ecosystem support.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Raspberry Pi 4 Model B Specifications}
+    \label{tab:rpi_specs}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{ll}
+    \toprule
+    \textbf{Specification} & \textbf{Detail} \\ \midrule
+    Model          & Raspberry Pi 4 Model B \\
+    CPU            & Broadcom BCM2711, Quad-core Cortex-A72 (ARM v8) 64-bit, 1.8~GHz \\
+    RAM            & 4~GB LPDDR4-3200 \\
+    Storage        & 32~GB microSD (Raspberry Pi OS) \\
+    Network        & Gigabit Ethernet (eth0), onboard BCM54213PE NIC \\
+    Original MAC   & D8:3A:DD:DC:8A:1B (Raspberry Pi Trading) \\
+    Spoofed MAC    & 4C:E7:05:3A:68:CF (Siemens Industrial Automation Products, Chengdu) \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsubsection{Unmanaged Network Switch}
+
+An unmanaged Layer~2 Ethernet switch connects all three devices on
+the isolated 192.168.10.0/24 segment. No Layer~3 routing, VLAN
+configuration, or management plane was required. The switch performs
+only MAC address-based frame forwarding within the same broadcast
+domain.
+
+\subsubsection{Siemens S7-1200 CPU 1214C AC/DC/Rly}
+
+The real Siemens S7-1200 PLC serves as the high-interaction reference
+tier, providing ground-truth fingerprint data against which both
+honeypot tiers are evaluated.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Siemens S7-1200 PLC Specifications}
+    \label{tab:plc_specs}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{ll}
+    \toprule
+    \textbf{Specification} & \textbf{Detail} \\ \midrule
+    Model            & Siemens SIMATIC S7-1200 \\
+    CPU              & CPU 1214C AC/DC/Rly \\
+    Article Number   & 6ES7 214-1BG40-0XB0 \\
+    Firmware Version & V4.5.1 \\
+    Hardware Version & 13 \\
+    IP Address       & 192.168.10.30 / 24 (static, configured in TIA Portal) \\
+    MAC Address      & 4C:E7:05:3A:68:BF (Siemens Industrial Automation Products, Chengdu) \\
+    Module Name      & PLC\_1 \\
+    Serial Number    & S~V-RNA069SS \\
+    Configuration    & Siemens TIA Portal V19 \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsection{Software Components}
+
+\subsubsection{Raspberry Pi OS}
+
+The Raspberry Pi 4 runs Raspberry Pi OS (Debian-based, 64-bit, kernel
+\\6.12.75+rpt-rpi-v8), the official recommended OS for this hardware.
+The 64-bit variant is required for the ARM~v8 architecture. Network
+management is handled by NetworkManager (nmcli), and all services are
+managed through systemd.
+
+\subsubsection{Conpot}
+
+Conpot is an open-source low-interaction ICS/SCADA honeypot developed
+and maintained by the MushMush Foundation. In this study, only the
+S7comm protocol emulator is used; all other protocols are unexposed
+externally. A custom post-0.6.0 build is deployed inside a Docker
+container (image: \texttt{local-conpot}), with key modifications to
+\texttt{s7.py}, \texttt{template.xml}, and \texttt{s7comm.xml}. It
+is exposed externally on port~102 via Docker port mapping
+\texttt{-p~102:10201} and auto-started via
+\texttt{--restart~unless-stopped}.
+
+\subsubsection{Docker}
+
+Docker CE is used to package Conpot in an isolated, reproducible
+environment, resolving Python dependency conflicts with OpenPLC and
+enabling port mapping from the privileged port~102 to Conpot's
+internal port~10201 without requiring root privileges.
+
+\subsubsection{OpenPLC Runtime}
+
+OpenPLC~v3 \citep{alves2014openplc} is installed at
+\texttt{/home/pi/OpenPLC\_v3/} and runs the Water Tank Simulation
+via a Structured Text program. The Modbus server is enabled on
+port~502; OpenPLC's built-in S7 Protocol and EtherNet/IP servers are
+disabled to avoid port conflicts with Conpot and to maintain a
+consistent Siemens device identity. The runtime is managed by
+\texttt{openplc.service} (systemd) with ``Start in RUN mode'' enabled.
+
+\subsubsection{Nmap}
+
+Nmap version~7.95 is the primary scanning and fingerprinting tool for
+all three experimental tiers. Two NSE scripts are central to this
+study: \texttt{s7-info.nse} (reads SZL hardware identity data from
+port~102) and \texttt{modbus-discover.nse} (probes port~502 for
+Modbus server presence).
+
+\subsubsection{Python}
+
+Python~3.14.0 on the Windows laptop is used for the custom attack
+chain scripts (Experiment~B). These include: \texttt{attack\_chain.py}
+(20-iteration automated chain against all three targets), six
+standalone stage demonstration scripts (\texttt{stage1} through
+\texttt{stage4c}), and \texttt{find\_tsap.py} (TSAP brute-force
+discovery).
+
+\subsubsection{VMware Workstation and Ubuntu VM}
+
+The low-interaction baseline runs Conpot~0.6.0 in a Python virtual
+environment (\texttt{\textasciitilde/conpot-env/}) on an Ubuntu~Linux
+VM hosted in VMware Workstation. The VM uses VMware's VMnet8 NAT
+adapter (192.168.222.129/24). Port~102 is forwarded via iptables NAT
+PREROUTING to Conpot's internal port~10201. The VM's MAC address
+(00:1C:06:12:34:56) resolves to Siemens Numerical Control (Nanjing)
+which is a different Siemens OUI than the real PLC, and was pre-configured
+before the study.
+
+\subsubsection{TIA Portal}
+
+Siemens TIA Portal~V19 was used exclusively for initial S7-1200
+configuration: static IP assignment, enabling PUT/GET access, enabling
+the web server, and uploading the ladder logic program. TIA Portal
+was not used after initial PLC setup.
+
+%======================================================================
+\section{Network Configuration}
+%======================================================================
+
+\subsection{IP Addressing and Subnet Design}
+
+The network infrastructure was designed as a dedicated, isolated
+Layer~2 Ethernet segment with no connection to external networks,
+routers, or internet gateways. This design was driven by three
+requirements: \textbf{experimental control} (eliminating broadcast
+traffic, DHCP lease changes, and firewall variables that would
+contaminate results); \textbf{ecological validity} (real ICS networks
+are operationally isolated per IEC~62443 segmentation guidelines
+\citep{IEC62443}); and \textbf{safety} (the study deliberately
+exposes multiple vulnerabilities that pose real risk on a shared
+network).
+
+The subnet 192.168.10.0/24 places all three devices in the same
+broadcast domain, requiring no routing. All IP addresses are static
+meaning the attack scripts hard-code target addresses, and DHCP would
+invalidate tests between sessions.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Static IP Address Assignments}
+    \label{tab:ip_assignments}
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{Device} & \textbf{Role} & \textbf{IP Address} &
+    \textbf{Interface} \\ \midrule
+    Windows Laptop  & Attacker / Scanner  & 192.168.10.20 / 24  & Ethernet (if=21) \\
+    RPi Honeypot    & Medium-interaction  & 192.168.10.10 / 24  & eth0 \\
+    S7-1200 PLC     & High-interaction    & 192.168.10.30 / 24  & Ethernet \\
+    VMware Conpot   & Low-interaction     & 192.168.222.129 / 24 & VMnet8 (NAT) \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Static IP Configuration on the Raspberry Pi}
+
+The Raspberry Pi's network interface is managed by NetworkManager.
+The Ethernet connection profile was configured via \texttt{nmcli} to
+assign a static IP and disable DHCP discovery:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Configuring static IP via nmcli},
+    label={lst:nmcli_static}]
+sudo nmcli connection modify "Wired connection 1" \
+  ipv4.method manual \
+  ipv4.addresses 192.168.10.10/24 \
+  ipv4.gateway "" \
+  ipv4.dns "" \
+  connection.autoconnect yes
+\end{lstlisting}
+
+Setting \texttt{ipv4.method~manual} was critical because the default
+\texttt{auto} (DHCP) mode caused NetworkManager to repeatedly attempt
+DHCP lease acquisition on the segment where no server exists, cycling
+the \texttt{eth0} interface every ~45~seconds and resetting all active
+TCP connections including SSH sessions. The static configuration
+stores in the connection profile on disk and survives reboots.
+
+\subsection{Windows Routing Configuration}
+
+With both Ethernet and WiFi active simultaneously on the Windows
+laptop, Windows occasionally routed 192.168.10.x traffic through the
+WiFi interface rather than Ethernet, causing silent scan failures
+confirmed via \texttt{tracert}. A persistent on-link static route was
+applied to bind all 192.168.10.x traffic exclusively to the Ethernet
+interface (Interface~21):
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Persistent on-link static route for the lab segment},
+    label={lst:route_onlink}]
+route -p add 192.168.10.0 mask 255.255.255.0 0.0.0.0 metric 1 if 21
+netsh interface ipv4 set interface "Ethernet" metric=1
+\end{lstlisting}
+
+Using \texttt{0.0.0.0} as the gateway specifies an on-link route for which
+the destination is directly attached with no router and cannot be
+overridden by WiFi because it makes no assumption about gateway
+reachability \citep{microsoft2023routing}.
+
+\subsection{SSH Stability and NIC Power Management}
+
+SSH keepalive probes were configured on both the RPi server
+(\texttt{ClientAliveInterval 30}, \texttt{ClientAliveCountMax 6} in
+\texttt{sshd\_config}) and the Windows client
+(\texttt{ServerAliveInterval 30} in \texttt{.ssh/config}) to prevent
+idle session termination. NIC power management on the RPi's
+\texttt{eth0} was disabled via a systemd oneshot service
+(\texttt{eth0-power.service}) to prevent the kernel from suspending
+the interface during inactive periods.
+
+%======================================================================
+\section{Medium-Interaction Honeypot Implementation}
+%======================================================================
+
+\subsection{Conpot Installation and Dockerization}
+
+Conpot was deployed inside a Docker container for three reasons:
+dependency isolation from OpenPLC, port mapping from privileged
+port~102 to Conpot's internal port~10201 without root privileges, and
+reproducible rebuilds whenever source files are modified. The
+container is built using a multi-stage Dockerfile and run with the
+following commands:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Building and running the Conpot Docker container},
+    label={lst:docker_run}]
+sudo docker build -t local-conpot .
+sudo docker run -d --name siemens_mask \
+  -p 102:10201 \
+  -p 161:16100/udp \
+  local-conpot
+sudo docker update --restart unless-stopped siemens_mask
+\end{lstlisting}
+
+The \texttt{--restart~unless-stopped} policy ensures port~102 is
+available immediately after every Pi reboot.
+
+\subsection{S7comm Protocol Configuration}
+
+Conpot's S7comm emulation is driven by two configuration files.
+
+\paragraph{\texttt{template.xml} — The Databus}
+
+\texttt{template.xml} is Conpot's central key-value data store.
+String values must be wrapped in Python-evaluable quotes, as the
+databus processes values as Python expressions at startup, omitting
+the quotes causes a \texttt{NameError} crash before any port binds.
+The following entries were configured to match the real S7-1200:
+
+\begin{lstlisting}[language=xml, frame=lines,
+    basicstyle=\footnotesize\ttfamily, breaklines=true,
+    caption={Databus configuration in template.xml},
+    label={lst:template_xml}]
+<key name="SystemName">
+    <value type="value">"PLC_1"</value>
+</key>
+<key name="SystemDescription">
+    <value type="value">"Siemens, SIMATIC, S7-1200"</value>
+</key>
+<key name="s7_article_num">
+    <value type="value">"6ES7 214-1BG40-0XB0 "</value>
+</key>
+<key name="s7_firmware_ver">
+    <value type="value">"4.5.1"</value>
+</key>
+<key name="s7_module_type">
+    <value type="value">"CPU 1214C AC/DC/Rly"</value>
+</key>
+<key name="s7_id">
+    <value type="value">"S V-RNA069SS"</value>
+</key>
+<key name="Copyright">
+    <value type="value">"Original Siemens Equipment"</value>
+</key>
+<key name="FacilityName">
+    <value type="value">"Mouser Factory"</value>
+</key>
+\end{lstlisting}
+
+The article number is padded to exactly 20 characters which is the
+fixed-length field size required by the S7comm SZL protocol structure
+\citep{wireshark2017s7comm}.
+
+\paragraph{\texttt{s7comm.xml} — SZL Block Mappings}
+
+\texttt{s7comm.xml} maps SZL block sub-item IDs to databus key names.
+Two SZL blocks are configured: \texttt{W\#16\#xy1C} (Component
+Identification, read by \texttt{s7-info.nse} to populate System Name,
+Module Type, Serial Number, Plant Identification, and Copyright) and
+\texttt{W\#16\#xy11} (Module Identification, returning the hardware
+article number and firmware version).
+
+\begin{lstlisting}[language=xml, frame=lines,
+    basicstyle=\scriptsize\ttfamily, breaklines=true,
+    caption={SZL block mappings in s7comm.xml},
+    label={lst:s7comm_xml}]
+<ssl id="W#16#xy1C" name="Component Identification">
+    <system_name id="W#16#0001">SystemName</system_name>
+    <module_name id="W#16#0002">SystemDescription</module_name>
+    <plant_ident id="W#16#0003">FacilityName</plant_ident>
+    <copyright id="W#16#0004">Copyright</copyright>
+    <serial id="W#16#0005">s7_id</serial>
+    <module_type_name id="W#16#0007">s7_module_type</module_type_name>
+</ssl>
+<ssl id="W#16#xy11" name="Module Identification">
+    <module_identification id="W#16#0001">s7_article_num</module_identification>
+    <hardware_identification id="W#16#0006">s7_article_num</hardware_identification>
+    <firmware_identification id="W#16#0007">s7_article_num</firmware_identification>
+</ssl>
+\end{lstlisting}
+
+\subsection{S7comm Binary Packet Engineering}
+\label{sec:s7comm_engineering}
+
+Running Nmap's \texttt{s7-info.nse} against unmodified Conpot
+consistently produced \texttt{ERROR:~Script~execution~failed}. Analysis
+of the NSE source code revealed that its \texttt{parse\_response()}
+function reads hardware data from \textbf{fixed, hardcoded byte
+positions} within the raw TPKT packet, Module at byte~44, Basic
+Hardware at byte~72, and firmware version bytes at 123–125, and
+requires a total response length of at least 125~bytes. Conpot's
+default \texttt{request\_ssl\_17()} produced only ~36~bytes of
+payload, far below this threshold, causing a Lua \texttt{nil} value
+crash at line~265.
+
+The correct response structure was derived by tracing the size of each
+protocol header layer added before \texttt{ssl\_resp\_data}:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Protocol Header Chain Before \footnotesize\texttt{ssl\_resp\_data}}
+    \label{tab:header_chain}
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Layer} & \textbf{Size} & \textbf{Content} \\ \midrule
+    TPKT header    & 4 bytes  & version + reserved + length \\
+    COTP DT header & 3 bytes  & length + type (0xF0) + opt field \\
+    S7 fixed header (pdu\_type=7) & 10 bytes & magic + type + reserved + IDs + lengths \\
+    ssl\_resp\_params & 8 bytes & diagnostic function bytes \\
+    ssl\_resp\_head   & 4 bytes & 0xFF + 0x09 + data\_length \\
+    \midrule
+    \textbf{Total before ssl\_resp\_data} & \textbf{29 bytes} & \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+Since Nmap uses 1-indexed byte positions and \texttt{ssl\_resp\_data}
+begins at byte~30, the required offsets within \texttt{ssl\_resp\_data}
+are calculated as:
+
+\begin{equation}
+    \text{ssl\_resp\_data offset} = \text{Nmap byte position} - 29 - 1
+    \label{eq:offset_calc}
+\end{equation}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Required Data Placement Within ssl\_resp\_data}
+    \label{tab:byte_offsets}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Nmap reads at (1-indexed)} & \textbf{ssl\_resp\_data offset} & \textbf{Content} \\ \midrule
+    Byte 44   & Offset 14 & Article number — Module \\
+    Byte 72   & Offset 42 & Article number — Basic Hardware \\
+    Bytes 123–125 & Offset 93 & Firmware version (3 raw integer bytes) \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+The correct byte layout was verified via a standalone Python simulation
+before any Docker rebuild:
+
+\begin{lstlisting}[language=python, frame=lines,
+    basicstyle=\tiny\ttfamily, breaklines=true,
+    caption={Python simulation verifying byte offsets},
+    label={lst:python_sim}]
+from struct import pack
+article  = b'6ES7 214-1BG40-0XB0 '   # exactly 20 bytes
+fw_parts = [4, 5, 1]
+
+ssl_resp_data  = pack("!HHHHH", 17, 1, 28, 0x01, 1)
+ssl_resp_data += b'\x00' * 4 + article    # offset 14 -> Nmap byte 44
+ssl_resp_data += b'\x00' * 8 + article    # offset 42 -> Nmap byte 72
+ssl_resp_data += b'\x00' * 31             # padding to offset 93
+ssl_resp_data += pack("!BBB", *fw_parts)  # offset 93 -> Nmap bytes 123-125
+ssl_resp_data += b'\x00' * 4
+
+full = b'\x00' * 29 + ssl_resp_data
+assert full[43:63]   == b'6ES7 214-1BG40-0XB0 '
+assert full[71:91]   == b'6ES7 214-1BG40-0XB0 '
+assert full[122:125] == b'\x04\x05\x01'
+\end{lstlisting}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/S7comm_Packet_Byte_Layout.pdf}
+    \caption{\texttt{ssl\_resp\_data} byte layout showing the placement
+    of article number and firmware version fields at the offsets
+    required by Nmap's \texttt{s7-info.nse} parser. Total headers
+    before data = 29~bytes.}
+    \label{fig:byte_layout}
+\end{figure}
+
+The \texttt{request\_ssl\_17()} function in \texttt{s7.py} was
+rewritten with two critical preprocessing steps. First, Conpot's
+databus wraps all string values in Python-evaluable quotes. The raw
+returned value includes surrounding quote characters that must be
+stripped before byte-length calculations. Second, the firmware version
+must be packed as three raw integer bytes (\texttt{\textbackslash
+x04\textbackslash x05\textbackslash x01}) not as the ASCII string
+\texttt{"4.5.1"}:
+
+\begin{lstlisting}[language=python, frame=lines,
+    basicstyle=\scriptsize\ttfamily, breaklines=true,
+    caption={Core rewrite of \texttt{request\_ssl\_17()} in
+    \texttt{s7.py}},
+    label={lst:s7py_rewrite}]
+article_raw = str_to_bytes(
+    str(self.data_bus.get_value(current_ssl["W#16#0001"]))
+    .strip('"').strip("'")
+)
+article = (article_raw + b'\x00' * 20)[:20]
+
+fw_str = str(self.data_bus.get_value(
+    "s7_firmware_ver")).strip('"').strip("'")
+try:
+    fw_parts = [int(x) for x in fw_str.split('.')]
+except Exception:
+    fw_parts = [4, 5, 1]
+
+ssl_resp_data  = pack("!HHHHH", 17, data_ssl_index, 28, 0x01,
+                      data_ssl_index)
+ssl_resp_data += b'\x00' * 4 + article
+ssl_resp_data += b'\x00' * 8 + article
+ssl_resp_data += b'\x00' * 31
+ssl_resp_data += pack("!BBB", fw_parts[0], fw_parts[1], fw_parts[2])
+ssl_resp_data += b'\x00' * 4
+\end{lstlisting}
+
+A secondary fix was applied in \texttt{request\_ssl\_28()}: the
+Module Type string \texttt{"Siemens, SIMATIC, S7-1200"} is exactly
+24~characters, and the original format string \texttt{"!H24s8s"}
+left no room for null termination. Changing it to \texttt{"!H25s7s"},
+allocating one additional byte for the string and one fewer for
+padding, keeping the total block size identical, provides the
+required null terminator.
+
+\subsection{Network Fingerprint Hardening}
+\label{sec:fingerprint_hardening}
+
+Beyond S7comm protocol responses, three additional fingerprinting
+vectors were hardened to prevent the honeypot from being identified
+as a Raspberry Pi running Linux.
+
+\subsubsection{MAC Address Spoofing}
+
+Every Nmap scan resolves the MAC address OUI against the IEEE vendor
+database and reports the manufacturer name in scan output
+\citep{fyodor2009nmap}. The RPi's original OUI (\texttt{D8:3A:DD},
+Raspberry Pi Trading) was replaced with the Siemens OUI
+(\texttt{4C:E7:05}, same as the real PLC) via NetworkManager's
+\texttt{cloned-mac-address} field. The last byte was changed from the
+real PLC's \texttt{BF} to \texttt{CF} to prevent ARP conflicts because two
+devices with identical MAC addresses on the same switch cause
+forwarding table instability. The change persists through reboots via
+the NetworkManager connection profile:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Spoofing the Ethernet MAC address via nmcli},
+    label={lst:mac_spoof}]
+sudo nmcli connection modify "Wired connection 1" \
+  ethernet.cloned-mac-address "4C:E7:05:3A:68:CF"
+\end{lstlisting}
+
+\subsubsection{TTL Hardening}
+
+The IP Time-To-Live initial value is a passive OS fingerprinting
+signal: Linux defaults to 64, while Siemens S7-1200 firmware uses
+255 \citep{fyodor2009nmap}. A simple \texttt{ping} to the RPi with
+default TTL~=~64 immediately reveals Linux. The kernel parameter was
+changed persistently by creating \texttt{/etc/sysctl.d/99-ttl.conf}.
+The \texttt{99-} prefix ensures it loads \emph{after}
+\texttt{98-rpi.conf}, which would otherwise override the setting:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Persistent TTL configuration via sysctl.d},
+    label={lst:ttl_config}]
+echo 'net.ipv4.ip_default_ttl=255' | \
+  sudo tee /etc/sysctl.d/99-ttl.conf
+sudo sysctl -p /etc/sysctl.d/99-ttl.conf
+\end{lstlisting}
+
+\subsubsection{Port Profile Hardening}
+
+The real PLC presents port~80 as \texttt{closed}, actively returning
+a TCP RST. Conpot's HTTP server on port~8800 was originally mapped to
+host port~80 via Docker's \texttt{-p~80:8800}, exposing a
+\texttt{Werkzeug~httpd~2.3.7~(Python)} banner that immediately
+identifies the honeypot as a software system. Port~80 was removed
+from the Docker run command, and iptables REJECT rules were applied
+to ports 80, 8080, and 8443. Using \texttt{REJECT --reject-with
+tcp-reset} rather than \texttt{DROP} is critical: DROP produces
+\texttt{filtered} status in Nmap, while REJECT produces
+\texttt{closed} which matches the real PLC's behavior:
+
+\clearpage
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\tiny\ttfamily, breaklines=true,
+    caption={iptables port closure rules},
+    label={lst:iptables_reject}]
+sudo iptables -A INPUT -p tcp --dport 80   -j REJECT --reject-with tcp-reset
+sudo iptables -A INPUT -p tcp --dport 8080 -j REJECT --reject-with tcp-reset
+sudo iptables -A INPUT -p tcp --dport 8443 -j REJECT --reject-with tcp-reset
+sudo sh -c 'iptables-save > /etc/iptables.rules'
+\end{lstlisting}
+
+Since \texttt{iptables-persistent} could not be installed on the
+isolated segment, a systemd oneshot service
+(\texttt{iptables-restore.service}) was created to reload
+\texttt{/etc/iptables.rules} on every boot.
+
+\subsubsection{OS Fingerprint Suppression}
+
+Following advisory feedback identifying OS-level detectability as the
+primary remaining fingerprint weakness, an additional hardening layer
+was implemented. Nmap's \texttt{-O} flag analyzes TCP/IP stack
+behavioral characteristics, including TCP window sizes, IPID sequencing, and
+ICMP probe responses, generated by the Linux kernel below the
+application layer. These cannot be modified through application-level
+configuration alone \citep{fyodor2009nmap}.
+
+The implemented approach combines iptables probe blocking with TCP
+stack parameter tuning. The INPUT chain was rebuilt to DROP all TCP
+traffic to ports other than 22, 102, and 502 (rather than REJECT, to
+deny Nmap the closed-port RST responses needed for confident
+fingerprinting), while specific REJECT rules for ports 80 and 161
+preserve the \texttt{closed} port profile matching the real PLC.
+ICMP timestamp and address-mask probe types were also dropped:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\tiny\ttfamily, breaklines=true,
+    caption={Rebuilt iptables INPUT chain for OS fingerprint suppression},
+    label={lst:iptables_os}]
+sudo iptables -F INPUT
+sudo iptables -A INPUT -m conntrack \
+  --ctstate ESTABLISHED,RELATED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22  -j ACCEPT
+sudo iptables -A INPUT -p icmp --icmp-type echo-request  -j ACCEPT
+sudo iptables -A INPUT -p icmp --icmp-type echo-reply    -j ACCEPT
+sudo iptables -A INPUT -p icmp --icmp-type timestamp-request -j DROP
+sudo iptables -A INPUT -p icmp --icmp-type address-mask-request -j DROP
+sudo iptables -A INPUT -p tcp --dport 102 -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 502 -j ACCEPT
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 80  -j REJECT --reject-with tcp-reset
+sudo iptables -A INPUT -p tcp --dport 161 -j REJECT --reject-with tcp-reset
+sudo iptables -A INPUT -p tcp -j DROP
+sudo iptables -A INPUT -p udp -j DROP
+sudo sh -c 'iptables-save > /etc/iptables.rules'
+\end{lstlisting}
+
+TCP stack parameters were additionally tuned to reduce Linux-specific
+behavioral signals, persisted via
+\texttt{/etc/sysctl.d/98-os-hide.conf}:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={TCP stack parameter tuning for OS fingerprint reduction},
+    label={lst:sysctl_os}]
+net.ipv4.tcp_timestamps = 0
+net.ipv4.tcp_window_scaling = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+\end{lstlisting}
+
+After applying both mechanisms, Nmap's OS detection changed from a
+confident \texttt{Linux 4.15--5.19} identification to
+\texttt{No exact OS matches for host (test conditions non-ideal)},
+the same ambiguous, unidentifiable result returned by the real
+S7-1200 PLC.
+
+\subsection{OpenPLC Installation and Configuration}
+
+OpenPLC~v3 was installed from the official repository and configured
+through its web dashboard (\texttt{http://192.168.10.10:8080},
+temporarily unblocked via iptables for configuration sessions).
+Table~\ref{tab:openplc_settings} summarizes the key settings applied.
+
+\begin{table}[htbp]
+    \centering
+    \caption{OpenPLC Settings Configuration}
+    \label{tab:openplc_settings}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Setting} & \textbf{Value} & \textbf{Rationale} \\ \midrule
+    Hardware Layer       & Blank Linux & No physical I/O hardware attached \\
+    Modbus Server        & Enabled, port 502 & Primary medium-interaction protocol \\
+    S7 Protocol          & \textbf{Disabled} & Port conflict with Conpot on port 102 \\
+    EtherNet/IP          & \textbf{Disabled} & Rockwell protocol; inconsistent with Siemens identity \\
+    Start in RUN mode    & \textbf{Enabled} & Runtime auto-starts on every boot \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+Disabling the S7 Protocol setting is particularly important: OpenPLC
+has its own built-in S7 server that would conflict with Conpot on
+port~102. The protocol split architecture, Conpot for S7comm, OpenPLC
+for Modbus, requires that OpenPLC's S7 server be explicitly disabled.
+
+\subsection{Water Tank Simulation Program}
+
+The Water Tank Simulation provides the live process data that
+distinguishes the medium-interaction honeypot from the low-interaction
+VMware Conpot. The original program used pure internal variables
+without I/O address mappings and despite executing correctly, all
+Modbus register reads returned zero because unmapped variables are
+invisible to the Modbus server. The program was rewritten to map all
+process variables to output addresses:
+
+\begin{lstlisting}[language={},frame=lines,
+    basicstyle=\scriptsize\ttfamily, breaklines=true,
+    caption={Revised Water Tank Simulation with I/O address mappings},
+    label={lst:water_tank}]
+PROGRAM WaterTankSimulation
+  VAR
+    TankLevel AT %QW0   : INT  := 0;    (* Modbus Holding Register 0 *)
+    Filling   AT %QX0.0 : BOOL := TRUE; (* Modbus Coil 0             *)
+    FillRate  AT %QW1   : INT  := 1;    (* Modbus Holding Register 1 *)
+    DrainRate AT %QW2   : INT  := 1;    (* Modbus Holding Register 2 *)
+    MaxLevel  AT %QW3   : INT  := 100;  (* Modbus Holding Register 3 *)
+  END_VAR
+  IF Filling THEN
+    TankLevel := TankLevel + FillRate;
+    IF TankLevel >= MaxLevel THEN Filling := FALSE; END_IF;
+  ELSE
+    TankLevel := TankLevel - DrainRate;
+    IF TankLevel <= 0 THEN Filling := TRUE; END_IF;
+  END_IF;
+END_PROGRAM
+CONFIGURATION Config0
+  RESOURCE Res0 ON PLC
+    TASK task0(INTERVAL := T#100ms, PRIORITY := 0);
+    PROGRAM instance0 WITH task0 : WaterTankSimulation;
+  END_RESOURCE
+END_CONFIGURATION
+\end{lstlisting}
+
+The \texttt{AT} keyword maps each variable to a physical I/O address.
+The \texttt{\%Q} prefix denotes output variables: \texttt{\%QW}
+(output word, 16-bit integer) maps to Modbus Holding Registers via
+FC03/FC06, and \texttt{\%QX} (output bit) maps to Modbus Coils via
+FC01. With \texttt{INTERVAL:=T\#100ms}, TankLevel completes a full
+fill--drain cycle (0→100→0) every ~20~seconds, producing clearly
+observable value changes within the 2–3~second window of Stage~4a's
+Modbus read demonstration.
+
+\subsection{Persistence and Auto-Start Configuration}
+
+Table~\ref{tab:persistence} summarizes the persistence mechanisms
+applied and their post-reboot verification status.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Persistence Mechanisms and Verification}
+    \label{tab:persistence}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Component} & \textbf{Persistence Mechanism} & \textbf{Verified After Reboot} \\ \midrule
+    Conpot / Port 102   & Docker \texttt{--restart unless-stopped}      & \checkmark Port 102 open \\
+    OpenPLC / Port 502  & \texttt{openplc.service} + Start in RUN mode  & \checkmark Port 502 live \\
+    iptables rules      & \texttt{iptables-restore.service}             & \checkmark All ports correct \\
+    MAC address spoof   & NetworkManager connection profile             & \checkmark Siemens OUI shown \\
+    TTL = 255           & \texttt{/etc/sysctl.d/99-ttl.conf}           & \checkmark TTL=255 in ping \\
+    OS probe blocking   & \texttt{iptables-restore.service}             & \checkmark No exact OS match \\
+    NIC power mgmt      & \texttt{eth0-power.service} (systemd oneshot) & \checkmark Service active \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+%======================================================================
+\section{Low-Interaction Baseline Configuration}
+%======================================================================
+
+\subsection{Configuration Strategy}
+
+The low-interaction baseline uses Conpot~0.6.0 on an Ubuntu~Linux VM
+(VMware Workstation, VMnet8 NAT, 192.168.222.129). A \textbf{deliberate
+partial configuration} approach was adopted: applying a minimal set of
+identity-level changes (system name and article number) while
+intentionally leaving deeper technical emulation unaddressed. This
+design isolates \textbf{interaction depth and protocol emulation
+fidelity} as the variable being compared, rather than configuration
+effort. Leaving Conpot fully at factory defaults would conflate
+low-interaction limitations with lack of configuration effort, while
+fully matching the RPi's configuration would eliminate the fingerprint
+difference between tiers, undermining the comparative evaluation.
+
+\subsection{Changes Applied}
+
+Three targeted changes were made to the default Conpot configuration:
+
+\begin{enumerate}
+    \item \texttt{SystemName} was changed from the factory default
+    \texttt{"Technodrome"} to \texttt{"PLC\_1"} in \texttt{template.xml}.
+    \item A new \texttt{s7\_article\_num} key was added to
+    \texttt{template.xml} with the value
+    \texttt{"6ES7~214-1BG40-0XB0~"}.
+    \item In \texttt{s7comm.xml}, the \texttt{module\_identification}
+    sub-item of block \texttt{W\#16\#xy11} was changed from
+    \texttt{empty} to \texttt{s7\_article\_num}.
+\end{enumerate}
+
+The following items were \textbf{intentionally left unchanged}: the
+\texttt{s7.py} byte-offset fix (so Nmap's \texttt{s7-info.nse} still
+crashes), TTL (remains at Linux default 64), module type
+(\texttt{"IM151-8 PN/DP CPU"}, wrong model), and serial number
+(\texttt{"88111222"}, generic placeholder). These deliberate omissions
+preserve the low-interaction tier's weaker fingerprint for
+experimental comparison.
+
+\subsection{Port 102 Accessibility}
+
+On the VM, Conpot binds to port~10201 internally with no Docker layer
+to handle port mapping. An iptables NAT PREROUTING rule redirects
+incoming port~102 traffic to port~10201 transparently:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Port 102 NAT redirect on the VMware VM},
+    label={lst:vm_nat}]
+sudo iptables -t nat -A PREROUTING -p tcp \
+  --dport 102 -j REDIRECT --to-port 10201
+sudo sh -c 'iptables-save > /etc/iptables.rules'
+\end{lstlisting}
+
+Rules are restored on boot via
+\texttt{/etc/network/if-pre-up.d/}\allowbreak\texttt{iptables-restore}. Conpot auto-starts
+via a dedicated \texttt{conpot.service} systemd unit that activates
+the virtual environment and launches Conpot with the default template.
+
+\subsection{TSAP Correction}
+
+During Experiment~B, the attack chain failed at Stage~2 against the
+real PLC with a \texttt{ConnectionResetError}. The cause was an
+incorrect destination TSAP value (\texttt{01.02}) in the COTP
+Connection Request. Both Conpot instances accept any TSAP value
+indiscriminately but the real S7-1200 enforces the correct value for
+its configured connection type. The correct TSAP (\texttt{01.00}, the
+standard PG/PC connection TSAP used by Siemens TIA Portal) was
+identified using the \texttt{find\_tsap.py} brute-force script and
+subsequently updated in all attack scripts by changing byte~18 of the
+COTP CR from \texttt{0x02} to \texttt{0x00}.
+
+%======================================================================
+\section{Real S7-1200 PLC Configuration}
+%======================================================================
+
+\subsection{Hardware and Firmware}
+
+The real Siemens S7-1200 PLC used in this study belongs to the
+university laboratory and was accessed exclusively on-site. Its
+specifications are presented in Table~\ref{tab:plc_specs} (Section
+3.3.1). All fingerprint data extracted from the real PLC, article
+number, firmware version, system name, serial number, were used as
+the target emulation values for the honeypot.
+
+\subsection{TIA Portal Configuration}
+
+The PLC was configured using Siemens TIA Portal~V19 with the following
+settings relevant to the experimental evaluation:
+
+\begin{itemize}
+    \item \textbf{Static IP:} 192.168.10.30 / 24, no default gateway.
+    \item \textbf{PUT/GET access:} Enabled, allowing unauthenticated
+    S7comm data block read/write which is a documented misconfiguration common
+    in real-world ICS deployments \citep{klick2015internet}.
+    \item \textbf{No access protection password:} TIA Portal protection
+    level set to ``No protection,'' permitting any S7 session to issue
+    CPU control commands without credentials.
+    \item \textbf{Web server:} Enabled in configuration (port~80
+    appears \texttt{closed} in scan results, consistent with the
+    S7-1200's embedded server behavior).
+\end{itemize}
+
+\subsection{Ladder Logic and Fingerprint Extraction}
+
+A Water Tank Simulation ladder logic program was uploaded and the PLC
+placed in RUN mode for the duration of all experiments. Modbus TCP
+was not enabled on the real PLC (port~502 remains closed), representing
+a deliberate deviation from the honeypot while the RPi Honeypot exposes
+Modbus as its medium-interaction mechanism and the real PLC uses
+only S7comm. The real PLC's network fingerprint was extracted using
+the same Nmap scan methodology applied to both honeypot tiers.
+
+%======================================================================
+\section{Predefined Vulnerability Implementation}
+%======================================================================
+
+Eight predefined vulnerabilities were incorporated into the RPi
+Honeypot to replicate the security posture of an improperly configured
+Siemens S7-1200 PLC. These vulnerabilities were selected based on
+their prevalence in documented real-world S7 ICS security incidents
+\citep{klick2015internet} and alignment with MITRE ATT\&CK for ICS
+framework techniques \citep{mitreattack2023}. Table~\ref{tab:vuln_summary}
+provides the consolidated assessment.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Predefined Vulnerability Summary}
+    \label{tab:vuln_summary}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llll}
+    \toprule
+    \textbf{\#} & \textbf{Vulnerability} & \textbf{Engine / Protocol} &
+    \textbf{Confirmation Evidence} \\ \midrule
+    1 & Default/No Password Protection    & OpenPLC / HTTP (port 8080)   & Login with \texttt{openplc}/\texttt{openplc} — no lockout \\
+    2 & Direct Memory Access — Read       & OpenPLC / Modbus FC03        & Stage~4a: 20/20 reads, live changing values \\
+    3 & Direct Memory Access — Write      & OpenPLC / Modbus FC06        & Stage~4b: 20/20 writes, zero authentication \\
+    4 & Guessable Data Blocks             & OpenPLC / Modbus FC03/FC01   & Registers 0–3 readable sequentially from address~0 \\
+    5 & Unrestricted Run/Stop Command     & Conpot / S7comm 0x29         & Stage~4c: 20/20 STOP accepted, no credentials \\
+    6 & Initial RUN State                 & OpenPLC / Modbus FC03        & Port~502 live with changing values on boot \\
+    7 & System Info (SZL) Disclosure      & Conpot / S7comm SZL          & Nmap \texttt{s7-info}: full identity without authentication \\
+    8 & Open Port 102                     & Conpot / TCP                 & Stage~1: 20/20 passes across all experiments \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\textbf{Vulnerability 1 (Default/No Password).} OpenPLC retains the
+factory default credentials \texttt{openplc}/\texttt{openplc} with no
+lockout, complexity policy, or session timeout. Credentials are stored
+in plaintext in the SQLite database at
+\texttt{/home/pi/OpenPLC\_v3/webserver/}\allowbreak\texttt{openplc.db}. Port 8080 is
+blocked externally via iptables to maintain the Siemens device
+identity, but the vulnerability remains exploitable if an attacker
+identifies the service through other means.
+
+\textbf{Vulnerability 2 \& 3 (Direct Memory Access).} Modbus FC03
+reads and FC06 writes operate without any authentication challenge.
+This is the functional equivalent of the PUT/GET vulnerability on a
+real Siemens PLC, unauthenticated external access to live process
+memory, implemented via Modbus rather than S7comm because OpenPLC
+uses IEC~61131-3 variables rather than Siemens-specific Data Blocks
+\citep{stouffer2015guide}.
+
+\textbf{Vulnerability 4 (Guessable Data Blocks).} All process
+variables are mapped to sequential Modbus addresses starting at~0
+with no access differentiation. An attacker with basic Modbus
+knowledge can enumerate the complete process variable set by scanning
+from address~0 upward \citep{klick2015internet}.
+
+\textbf{Vulnerability 5 (Unrestricted Run/Stop).} Conpot's
+\texttt{plc\_stop\_signal()} handler accepts S7 function code
+\texttt{0x29} and returns a valid acknowledgment without any credential
+check. The complete exchange from TCP connection to STOP acknowledgment
+involves zero authentication. The real S7-1200 also passes Stage~4c
+in all 20 iterations confirming this is a genuine characteristic of
+real hardware without access protection, not merely an emulation
+artifact.
+
+\textbf{Vulnerability 6 (Initial RUN State).} OpenPLC's ``Start in
+RUN mode'' setting causes the Water Tank Simulation to begin executing
+automatically on every boot. Port~502 is live with changing Modbus
+register values within seconds of the Pi completing its boot sequence,
+confirmed through post-reboot testing.
+
+\textbf{Vulnerability 7 (SZL Disclosure).} Nmap's
+\texttt{s7-info.nse} script retrieves complete hardware identity data,
+article number, firmware version, system name, module type, serial
+number, plant identification, and copyright, within 0.44~seconds of
+initiating, with zero authentication at any point. This is the direct
+product of the \texttt{s7.py} byte-offset engineering work described
+in Section~\ref{sec:s7comm_engineering}.
+
+\textbf{Vulnerability 8 (Open Port 102).} Port~102 is consistently
+open across all experimental conditions. Docker's
+\texttt{--restart~unless-stopped} policy ensures Conpot starts within
+seconds of the Pi booting, and Nmap correctly identifies the service
+as \texttt{iso-tsap~/~Siemens~S7~PLC} on every scan.
+
+%======================================================================
+\section{Attack Chain Design}
+%======================================================================
+
+\subsection{Methodological Basis}
+
+The attack chain mirrors the documented attack progression against
+Siemens S7 infrastructure in real-world ICS security incidents and
+penetration testing frameworks. The MITRE ATT\&CK for ICS framework
+(v2, 2023) provides the formal taxonomy for these techniques
+\citep{mitreattack2023}. The chain reflects the reconnaissance-to-exploitation
+progression described by \citet{langner2011stuxnet} in the Stuxnet
+post-incident analysis and evaluated in ICS testbed research by
+\citet{antonioli2016towards}.
+
+\subsection{Stage Design and MITRE Mapping}
+
+Table~\ref{tab:mitre_mapping} maps each attack stage to its
+corresponding MITRE ATT\&CK for ICS technique, demonstrated
+vulnerability, and protocol.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Attack Chain Stage-to-MITRE ATT\&CK for ICS Mapping}
+    \label{tab:mitre_mapping}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lllll}
+    \toprule
+    \textbf{Stage} & \textbf{Action} & \textbf{MITRE Technique} &
+    \textbf{Vulnerability} & \textbf{Protocol} \\ \midrule
+    1  & TCP connection to port~102   & T0846: Remote System Discovery    & Open Port~102               & TCP \\
+    2  & COTP + S7 PDU handshake      & T0885: Commonly Used Port         & No Password Protection      & S7comm / RFC~1006 \\
+    3  & SZL hardware fingerprint read & T0888: Remote System Info Discovery & SZL Disclosure             & S7comm \\
+    4a & Modbus FC03 live process read & T0801: Monitor Process State      & Direct Memory Access (Read) & Modbus TCP \\
+    4b & Modbus FC06 unauthorized write & T0831: Manipulation of Control   & Direct Memory Access (Write) & Modbus TCP \\
+    4c & S7 CPU STOP command           & T0816: Device Restart/Shutdown    & Unrestricted Run/Stop       & S7comm \\
+    \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+Stages 1 and 2 establish the baseline protocol compliance and confirm
+zero authentication challenge across the full S7 session. Stage~3
+tests raw SZL disclosure. Stage~4a uniquely demonstrates
+medium-interaction depth by reading registers twice with a 2-second
+interval, with a value change between readings confirms a live execution
+backend. Stage~4b tests unauthenticated direct memory write via Modbus
+FC06. Stage~4c sends the standard S7 STOP payload (\texttt{0x29},
+\texttt{P\_PROGRAM}) which is the same command used by Siemens TIA Portal,
+confirming the Unrestricted Run/Stop vulnerability.
+
+\subsection{Implementation}
+
+The attack chain was implemented in \texttt{attack\_chain.py}, which
+runs all six stages against all three targets for 20 iterations and
+aggregates pass/fail counts per stage per tier. A \texttt{has\_modbus}
+flag controls whether Stages~4a and~4b are attempted (True for the
+RPi honeypot) or skipped with N/A (False for the VMware Conpot and
+real PLC). Results are saved to \texttt{exp\_b\_results.json} for
+reproducibility. Six standalone demonstration scripts
+(\texttt{stage1\_tcp\_connection.py} through \texttt{stage4c\_s7\_stop.py})
+provide verbose, per-stage output for panel demonstration purposes.
+
+Twenty iterations were chosen based on three considerations: binary
+pass/fail outcomes are statistically characterizable with 20 samples
+(consistent 20/20 or 0/20 results are unambiguous, while 18/20
+reveals variance); the full three-target run requires approximately
+40–60 minutes fitting within laboratory access constraints; and 10–30
+trials is the established precedent in similar ICS honeypot behavioral
+studies \citep{serbanescu2015apt, antonioli2016towards}. A 2-second
+delay between iterations ensures all devices close previous connections
+cleanly before the next iteration begins.
+
+%======================================================================
+\section{Experimental Design}
+%======================================================================
+
+\subsection{Overview}
+
+Three structured experiments evaluate the honeypot from complementary analytical perspectives across all three tiers (low-interaction VMware Conpot baseline, medium-interaction Raspberry Pi honeypot, and high-interaction Siemens S7-1200 PLC reference). Relying on any single experiment is insufficient because a target may appear convincing on one dimension while remaining distinguishable on another, such as presenting a strong static fingerprint but faltering during active protocol interaction, or deceiving standard reconnaissance tools while exhibiting distinct network timing behavior.
+
+Together, the three experiments address three core questions:
+\begin{itemize}
+    \item \textbf{Experiment A (Weighted Feature Similarity Scoring):} Does the honeypot look like a real S7-1200 PLC across 15 network and protocol fingerprinting features scored against the real PLC as a 100\% baseline?
+    \item \textbf{Experiment B (Interaction Depth and Deception Rate):} Does the honeypot behave like a real PLC across a six-stage attack chain executed over 20 iterations, measured by pass/fail deception rate while excluding N/A stages?
+    \item \textbf{Experiment C (ICMP Latency Analysis):} Does the honeypot respond at the network level like a real PLC across 300 ICMP round-trip time samples per tier, evaluated pairwise using Welch's independent samples $t$-test at $\alpha = 0.05$?
+\end{itemize}
+
+\subsection{Experiment A: Weighted Feature Similarity Scoring}
+
+\subsubsection{Objective}
+
+Experiment~A quantifies how closely each honeypot tier resembles the
+real S7-1200 PLC at the network fingerprint level using a 15-feature
+weighted scoring scheme. The real PLC serves as the 100\% reference.
+
+\subsubsection{Feature Selection and Weight Assignment}
+
+Fifteen features spanning five categories represent all observable
+layers of network fingerprinting, from the lowest-level MAC address
+through the highest-level S7comm protocol content. Weights of 1, 2,
+or 3 reflect practical significance in ICS reconnaissance:
+
+\begin{table}[htbp]
+    \centering
+    \caption{Feature Weight Categories}
+    \label{tab:weight_categories}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Weight} & \textbf{Category} & \textbf{Rationale} \\ \midrule
+    3 (Critical) & Critical Network Identity, S7comm Fingerprint &
+        Primary device classification vectors used by standard scanners \\
+    2 (Important) & Port Profile, OS Fingerprint &
+        Secondary but observable signals requiring active probing \\
+    1 (Secondary) & Secondary Identity strings &
+        Additional fields not always exposed by real hardware \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+Pure cosine similarity was considered but rejected as it treats all
+features as equally weighted, assigning the same importance to a
+plant identification string as to the MAC OUI vendor identification
+\citep{kreibich2004honeycomb}. Weighted scoring reflects the practical
+hierarchy of ICS reconnaissance priorities.
+
+\subsubsection{Scoring Formula}
+
+\begin{equation}
+    \text{Similarity Score} = \frac{\sum_{i=1}^{15} w_i \cdot m_i}
+    {\sum_{i=1}^{15} w_i} \times 100\%
+    \label{eq:similarity}
+\end{equation}
+
+Where $w_i$ is the weight of feature $i$ (1, 2, or 3) and $m_i$ is
+the match value (1 if the honeypot matches the real PLC, 0 if it does
+not). The denominator equals 35 across all 15 features.
+
+\subsubsection{Data Collection}
+
+All feature values were extracted using consistent Nmap scans performed
+in a single session per tier:
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={Nmap scans for Experiment A data collection},
+    label={lst:nmap_data}]
+nmap -Pn -p 80,102,161,502 -sV -O <target_ip>
+nmap -Pn -p 102 --script s7-info <target_ip>
+nmap -Pn -p 502 --script modbus-discover <target_ip>
+ping -n 5 <target_ip>
+\end{lstlisting}
+
+\subsection{Experiment B: Interaction Depth and Deception Rate}
+
+\subsubsection{Objective}
+
+Experiment~B evaluates how convincingly each tier responds under an
+active, structured attack chain. It measures the proportion of
+successful attack stages (pass vs fail) across 20 iterations, reported
+as a deception rate.
+
+\subsubsection{Deception Rate Formula}
+
+\begin{equation}
+    \text{Deception Rate} = \frac{\text{Total PASS results}}
+    {\text{Total PASS} + \text{Total FAIL results}} \times 100\%
+    \label{eq:deception_rate}
+\end{equation}
+
+N/A results, indicating stages skipped because the required capability is absent
+on that target, are excluded from both numerator and denominator to
+avoid penalizing tiers for legitimate protocol-scope differences.
+
+\subsubsection{Pass/Fail Criteria}
+
+Each stage has an explicit binary criterion based on the protocol
+response received (detailed in Section~3.9.2). Results are recorded
+per stage per run and saved to \texttt{exp\_b\_results.json}.
+
+\subsection{Experiment C: ICMP Latency Analysis (Welch's t-Test)}
+
+\subsubsection{Objective}
+
+Experiment~C uses Welch's independent samples t-test to determine
+whether the mean ICMP round-trip time (RTT) of each tier is
+statistically distinguishable, testing whether a sophisticated attacker
+could identify the honeypot through timing analysis.
+
+\subsubsection{Data Collection}
+
+RTT measurements used Windows \texttt{ping -n 100} over three runs
+per tier (N = 300 samples per tier):
+
+\begin{lstlisting}[language=bash, frame=lines,
+    basicstyle=\small\ttfamily, breaklines=true,
+    caption={ICMP latency data collection},
+    label={lst:ping_data}]
+ping -n 100 192.168.10.10 > rpi_ping_run1.txt
+ping -n 100 192.168.10.10 > rpi_ping_run2.txt
+ping -n 100 192.168.10.10 > rpi_ping_run3.txt
+\end{lstlisting}
+
+\subsubsection{Handling of Sub-Millisecond Values}
+
+Windows \texttt{ping} reports latency in whole milliseconds.
+Sub-millisecond responses (\texttt{time<1ms}) were assigned
+\textbf{0.5~ms} which is the midpoint of the [0,~1) millisecond interval.
+Treating these as 0~ms (as Windows does internally) introduces
+systematic downward bias; the midpoint is the standard approach for
+instruments whose resolution is coarser than the measured values
+\citep{isoiec98_3_2008}.
+
+\subsubsection{Choice of Statistical Test}
+
+Welch's t-test was selected over Student's t-test because the latter
+assumes equal variances (homoscedasticity). The real PLC's standard
+deviation (0.5703~ms) is approximately double that of both honeypots
+(~0.27~ms) due to RTOS scan cycle scheduling — a structural variance
+difference that violates Student's t-test assumption
+\citep{ruxton2006unequal}. Welch's t-test corrects for unequal
+variances using separate variance estimates and the Welch-Satterthwaite
+degrees of freedom:
+
+\begin{equation}
+    t = \frac{\bar{x}_1 - \bar{x}_2}
+    {\sqrt{\dfrac{s_1^2}{n_1} + \dfrac{s_2^2}{n_2}}}
+    \label{eq:welch_t}
+\end{equation}
+
+\begin{equation}
+    df = \frac{\left(\dfrac{s_1^2}{n_1} + \dfrac{s_2^2}{n_2}\right)^2}
+    {\dfrac{\left(\dfrac{s_1^2}{n_1}\right)^2}{n_1-1} +
+     \dfrac{\left(\dfrac{s_2^2}{n_2}\right)^2}{n_2-1}}
+    \label{eq:welch_df}
+\end{equation}
+
+\subsubsection{Significance Threshold and Hypotheses}
+
+Three pairwise comparisons test the null hypothesis (H$_0$) of no
+significant difference in mean RTT at $\alpha = 0.05$ (two-tailed).
+With degrees of freedom well above 100, the critical t-value is
+$t_{\text{crit}} = \pm1.960$. H$_0$ is rejected if $|t| > 1.960$.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Pairwise Comparisons and Null Hypotheses}
+    \label{tab:hypotheses}
+    \begin{tabular}{ll}
+    \toprule
+    \textbf{Comparison} & \textbf{H$_0$} \\ \midrule
+    RPi Honeypot vs Real PLC     & $\mu_{\text{RPi}} = \mu_{\text{PLC}}$ \\
+    VMware Conpot vs Real PLC    & $\mu_{\text{VM}}  = \mu_{\text{PLC}}$ \\
+    RPi Honeypot vs VMware Conpot & $\mu_{\text{RPi}} = \mu_{\text{VM}}$ \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+The RPi vs VMware comparison is included alongside the two
+honeypot-vs-PLC comparisons to confirm that the latency gradient is
+real across all three tiers and not only between software honeypots and
+real hardware, but also between the two different software
+implementations. This three-way characterization provides a more
+complete picture than any two-tier subset.

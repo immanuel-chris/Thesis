@@ -1,0 +1,234 @@
+\begin{thebibliography}{}
+
+\bibitem[Al-Hawawreh et~al., 2024]{alhawawreh2024systematic}
+Al-Hawawreh, M., Alazab, M., Ferrag, M.~A., and Hossain, M.~S. (2024).
+\newblock Securing the industrial internet of things against ransomware
+  attacks: A comprehensive analysis of the emerging threat landscape and
+  detection mechanisms.
+\newblock {\em Journal of Network and Computer Applications}, 223:103809.
+
+\bibitem[Alves et~al., 2014]{alves2014openplc}
+Alves, T. et~al. (2014).
+\newblock Openplc: An open source alternative to automation.
+\newblock In {\em IEEE Emerging Technologies and Factory Automation (ETFA)}.
+  IEEE.
+
+\bibitem[Antonioli et~al., 2016]{antonioli2016towards}
+Antonioli, D., Tippenhauer, N.~O., et~al. (2016).
+\newblock Towards high-interaction virtual ics honeypots-in-a-box.
+\newblock In {\em Proceedings of the Cyber-Physical Systems Security (CPSS)
+  Workshop}. ACM.
+
+\bibitem[Bringer et~al., 2012]{bringer2012honeypot}
+Bringer, M.~L., Chelmecki, C.~A., and Fujinoki, H. (2012).
+\newblock A survey: Recent advances and future trends in honeypot research.
+\newblock {\em International Journal of Computer Network and Information
+  Security}, 4(10):63--75.
+
+\bibitem[Choi et~al., 2024]{choi2024survey}
+Choi, W., Pandey, S., and Kim, J. (2024).
+\newblock Detecting cybersecurity threats for industrial control systems using
+  machine learning.
+\newblock {\em IEEE Access}, 12:153550--153563.
+
+\bibitem[{CISA and FBI}, 2021]{icsalertnotes2021colonial}
+{CISA and FBI} (2021).
+\newblock Alert (aa21-131a): Darkside ransomware: Best practices for preventing
+  business disruption from ransomware attacks.
+\newblock Technical report, Cybersecurity and Infrastructure Security Agency
+  (CISA).
+
+\bibitem[Corbet et~al., 2005]{corbet2005linux}
+Corbet, J., Rubini, A., and Kroah-Hartman, G. (2005).
+\newblock {\em Linux Device Drivers}.
+\newblock O'Reilly Media, 3rd edition.
+
+\bibitem[Djanali et~al., 2022]{djanali2022ics}
+Djanali, S. et~al. (2022).
+\newblock Ics honeypots and threat analysis in industrial environments.
+\newblock {\em Journal of Industrial Information Security}.
+
+\bibitem[{Duque Anton} et~al., 2019]{duqueanton2019using}
+{Duque Anton}, M. et~al. (2019).
+\newblock Using response timing to detect ics honeypots.
+\newblock {\em Network Security}.
+
+\bibitem[Firoozjaei et~al., 2022]{firoozjaei2022puf}
+Firoozjaei, M.~D., Mahmoudyar, N., Baseri, Y., and Ghorbani, A.~A. (2022).
+\newblock An evaluation framework for industrial control system cyber
+  incidents.
+\newblock {\em International Journal of Critical Infrastructure Protection},
+  36:100487.
+
+\bibitem[{ICS-CERT}, 2016]{icscert2016}
+{ICS-CERT} (2016).
+\newblock Ics-cert year in review.
+\newblock Technical report, Industrial Control Systems Cyber Emergency Response
+  Team.
+
+\bibitem[Ilg et~al., 2023]{ilg2023comparative}
+Ilg, N., Duplys, P., Sisejkovic, D., and Menth, M. (2023).
+\newblock A survey of contemporary open-source honeypots, frameworks, and
+  tools.
+\newblock {\em Journal of Network and Computer Applications}, 220:103737.
+
+\bibitem[{International Electrotechnical Commission (IEC)}, 2013]{IEC62443}
+{International Electrotechnical Commission (IEC)} (2013).
+\newblock Iec 62443: Industrial automation and control systems security.
+\newblock Technical report, IEC.
+
+\bibitem[{ISO/IEC Guide 98-3}, 2008]{isoiec98_3_2008}
+{ISO/IEC Guide 98-3} (2008).
+\newblock Uncertainty of measurement — gum.
+\newblock Technical report, International Organization for Standardization
+  (ISO).
+
+\bibitem[Khan et~al., 2023]{khan2023honeypot}
+Khan, A., Khan, W., Hamid, I., Abbas, A., Chaudhry, M., and Arfeen, N. (2023).
+\newblock Analysis and implementation of honeypot framework for enhancing
+  network security.
+\newblock {\em International Journal of Advanced Computer Science and
+  Applications}.
+
+\bibitem[Klick et~al., 2015]{klick2015internet}
+Klick, J. et~al. (2015).
+\newblock Internet-facing plcs as a network backdoor.
+\newblock In {\em IEEE Conference on Communications and Network Security
+  (CNS)}. IEEE.
+
+\bibitem[Kopetz, 2011]{kopetz2011real}
+Kopetz, H. (2011).
+\newblock {\em Real-Time Systems: Design Principles for Distributed Embedded
+  Applications}.
+\newblock Springer.
+
+\bibitem[Kreibich and Crowcroft, 2004]{kreibich2004honeycomb}
+Kreibich, C. and Crowcroft, J. (2004).
+\newblock Honeycomb: Creating intrusion detection signatures using honeypots.
+\newblock {\em ACM SIGCOMM Computer Communication Review}, 34(1):51--56.
+
+\bibitem[Langner, 2011]{langner2011stuxnet}
+Langner, R. (2011).
+\newblock Stuxnet: Dissecting a cyberweapon.
+\newblock {\em IEEE Security \& Privacy}, 9(3):49--51.
+
+\bibitem[Lucchese et~al., 2023]{lucchese2023openplc}
+Lucchese, M., Merro, M., Paci, F., and Zannone, N. (2023).
+\newblock Towards a high-interaction physics-aware honeynet for industrial
+  control systems.
+\newblock {\em ACM Transactions on Privacy and Security}.
+
+\bibitem[Lyon, 2009]{fyodor2009nmap}
+Lyon, G.~F. (2009).
+\newblock {\em Nmap Network Scanning}.
+\newblock Insecure.com.
+
+\bibitem[Maesschalck et~al., 2022]{maesschalck2021don}
+Maesschalck, S., Giotsas, V., Green, B., and Race, N. (2022).
+\newblock Don't get stung, cover your ics in honey: How do honeypots fit within
+  industrial control system security.
+\newblock {\em Computers \& Security}, 114:102598.
+
+\bibitem[Marali et~al., 2019]{marali2019cybersecurity}
+Marali, M., Sudarsan, S.~D., and Gogioneni, A. (2019).
+\newblock Cyber security threats in industrial control systems and protection.
+\newblock In {\em 2019 International Conference on Advances in Computing and
+  Communication Engineering (ICACCE)}, pages 1--7. IEEE.
+
+\bibitem[{Microsoft}, 2023]{microsoft2023routing}
+{Microsoft} (2023).
+\newblock Static route configuration for multi-homed hosts.
+\newblock Microsoft Docs.
+
+\bibitem[Miller and Rowe, 2012]{miller2012ics}
+Miller, B. and Rowe, D. (2012).
+\newblock A survey scada of and critical infrastructure incidents.
+\newblock In {\em Proceedings of the 1st Annual Conference on Research in
+  Information Technology}, pages 51--56. ACM.
+
+\bibitem[{MITRE Corporation}, 2023]{mitreattack2023}
+{MITRE Corporation} (2023).
+\newblock Att\&ck for ics framework v2.
+\newblock Technical report, MITRE.
+
+\bibitem[Morales et~al., 2022]{morales2022honeyplc}
+Morales, E., Rubio~Medrano, C., Doup{\'e}, A., Wang, R., Shoshitaishvili, Y.,
+  Bao, T., and Ahn, G.-J. (2022).
+\newblock Honeyplc: A next-generation honeypot for industrial control systems.
+\newblock In {\em Computer Security -- ESORICS 2022}. Springer.
+
+\bibitem[{MushMush Foundation}, 2023]{conpot2023}
+{MushMush Foundation} (2023).
+\newblock Conpot ics/scada honeypot.
+
+\bibitem[Prabhakar et~al., 2023]{prabhakar2023honeypi}
+Prabhakar, P., Vinit, M., Pratik, N., Prathamesh, D., and Supriya, D. (2023).
+\newblock Honey-pi: A honeypot installed on raspberry-pi.
+\newblock {\em Journal of Emerging Technologies and Innovative Research
+  (JETIR)}.
+
+\bibitem[Provos, 2004]{provos2004virtual}
+Provos, N. (2004).
+\newblock A virtual honeypot framework.
+\newblock In {\em USENIX Security Symposium}.
+
+\bibitem[Rubio et~al., 2019]{rubio2019current}
+Rubio, J.~E., Alcaraz, C., Roman, R., and Lopez, J. (2019).
+\newblock Current cyber-defense trends in industrial control systems.
+\newblock {\em Computers \& Security}, 87:101561.
+
+\bibitem[Ruxton, 2006]{ruxton2006unequal}
+Ruxton, G.~D. (2006).
+\newblock The unequal variance t-test is an underused alternative.
+\newblock {\em Behavioral Ecology}, 17(4):688--690.
+
+\bibitem[Serbanescu et~al., 2015]{serbanescu2015apt}
+Serbanescu, A. et~al. (2015).
+\newblock Ics threat analysis using a large-scale honeynet.
+\newblock In {\em IEEE}. IEEE.
+
+\bibitem[{Shodan}, 2024]{shodan2024}
+{Shodan} (2024).
+\newblock Shodan search engine.
+
+\bibitem[Spitzner, 2003]{spitzner2003honeypots}
+Spitzner, L. (2003).
+\newblock {\em Honeypots: Tracking Hackers}.
+\newblock Addison-Wesley.
+
+\bibitem[Stouffer et~al., 2015]{stouffer2015guide}
+Stouffer, K., Pillitteri, V., Lightman, S., Abrams, M., and Hahn, A. (2015).
+\newblock Guide to industrial control systems (ics) security, nist sp 800-82
+  rev 2.
+\newblock Technical report, National Institute of Standards and Technology
+  (NIST).
+
+\bibitem[Tripathi and Kumar, 2018]{tripathi2018intrusion}
+Tripathi, S. and Kumar, R. (2018).
+\newblock Raspberry pi as an intrusion detection system, a honeypot and a
+  packet analyzer.
+\newblock {\em IEEE Conference on Technologies for Homeland Security}, pages
+  80--85.
+
+\bibitem[Wang et~al., 2023]{wang2023survey}
+Wang, Z., Zhang, Y., Chen, Y., Liu, H., Wang, B., and Wang, C. (2023).
+\newblock A survey on programmable logic controller vulnerabilities, attacks,
+  detections, and forensics.
+\newblock {\em Processes}, 11(3):918.
+
+\bibitem[Wilhoit, 2013]{wilhoit2013who}
+Wilhoit, K. (2013).
+\newblock Who's really attacking your ics equipment?
+\newblock Technical report, TrendMicro.
+
+\bibitem[{Wireshark Foundation}, 2017]{wireshark2017s7comm}
+{Wireshark Foundation} (2017).
+\newblock S7comm protocol dissector documentation.
+
+\bibitem[Zhu et~al., 2024]{zhu2024survey}
+Zhu, H., Liu, M., Chen, B., Che, X., Cheng, P., and Deng, R. (2024).
+\newblock Honeyjudge: A plc honeypot identification framework based on device
+  memory testing.
+\newblock {\em IEEE Transactions on Information Forensics and Security}.
+
+\end{thebibliography}

@@ -1,0 +1,190 @@
+\babel@toc {english}{}\relax 
+\contentsline {chapter}{TITLE PAGE}{i}{section*.1}%
+\contentsline {chapter}{CERTIFICATION OF PANEL APPROVAL}{ii}{section*.3}%
+\contentsline {chapter}{ABSTRACT}{iii}{section*.5}%
+\contentsline {chapter}{ACKNOWLEDGMENT}{iv}{section*.7}%
+\contentsline {chapter}{DECLARATION OF AI USAGE}{v}{section*.9}%
+\contentsline {chapter}{LIST OF FIGURES}{xv}{section*.12}%
+\contentsline {chapter}{LIST OF TABLES}{xvi}{section*.14}%
+\contentsline {chapter}{\numberline {I}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Background of the Study}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Statement of the Problem}{3}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Research Questions}{4}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Objectives of the Study}{5}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Originality of the Study}{6}{section.1.5}%
+\contentsline {section}{\numberline {1.6}Significance of the Study}{7}{section.1.6}%
+\contentsline {section}{\numberline {1.7}Scope and Limitations of the Study}{8}{section.1.7}%
+\contentsline {section}{\numberline {1.8}Conceptual Framework}{11}{section.1.8}%
+\contentsline {section}{\numberline {1.9}Definition of Terms}{14}{section.1.9}%
+\contentsline {chapter}{\numberline {II}Review of Related Literature}{20}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Industrial Control Systems and Cybersecurity Threats}{20}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Security Challenges of the Siemens S7 Protocol Ecosystem}{22}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Honeypots as a Cybersecurity Tool}{23}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Honeypot Interaction Levels}{23}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Honeypot Limitations and Detection}{24}{subsection.2.3.2}%
+\contentsline {section}{\numberline {2.4}ICS and PLC-Specific Honeypots}{25}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Conpot}{25}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}HoneyPLC}{26}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Related ICS Honeypot Deployments}{26}{subsection.2.4.3}%
+\contentsline {section}{\numberline {2.5}OpenPLC as a Honeypot Platform}{27}{section.2.5}%
+\contentsline {section}{\numberline {2.6}Raspberry Pi-Based Honeypots}{28}{section.2.6}%
+\contentsline {section}{\numberline {2.7}Network Fingerprinting and Honeypot Detection}{29}{section.2.7}%
+\contentsline {section}{\numberline {2.8}Structured Attack Chains and MITRE ATT\&CK for ICS}{30}{section.2.8}%
+\contentsline {section}{\numberline {2.9}Synthesis and Research Gap}{30}{section.2.9}%
+\contentsline {chapter}{\numberline {III}Methodology}{33}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Research Design}{33}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Research Approach}{33}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Three-Tier Comparative Framework}{34}{subsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.1.3}Target Device for Emulation}{34}{subsection.3.1.3}%
+\contentsline {subsection}{\numberline {3.1.4}Scope}{35}{subsection.3.1.4}%
+\contentsline {section}{\numberline {3.2}System Architecture Overview}{35}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Overall Architecture}{35}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Component Descriptions}{36}{subsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.2.1}Conpot (Protocol Emulation Layer)}{36}{subsubsection.3.2.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2.2}OpenPLC (Live Execution Layer)}{37}{subsubsection.3.2.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.2.3}Network Fingerprint Layer}{37}{subsubsection.3.2.2.3}%
+\contentsline {subsection}{\numberline {3.2.3}Protocol Stack and Data Flow}{38}{subsection.3.2.3}%
+\contentsline {section}{\numberline {3.3}System Flowchart}{39}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Hardware and Software Components}{40}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Hardware Specifications}{40}{subsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.1.1}Raspberry Pi 4 Model B}{40}{subsubsection.3.4.1.1}%
+\contentsline {subsubsection}{\numberline {3.4.1.2}Unmanaged Network Switch}{41}{subsubsection.3.4.1.2}%
+\contentsline {subsubsection}{\numberline {3.4.1.3}Siemens S7-1200 CPU 1214C AC/DC/Rly}{41}{subsubsection.3.4.1.3}%
+\contentsline {subsection}{\numberline {3.4.2}Software Components}{41}{subsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.2.1}Raspberry Pi OS}{41}{subsubsection.3.4.2.1}%
+\contentsline {subsubsection}{\numberline {3.4.2.2}Conpot}{42}{subsubsection.3.4.2.2}%
+\contentsline {subsubsection}{\numberline {3.4.2.3}Docker}{42}{subsubsection.3.4.2.3}%
+\contentsline {subsubsection}{\numberline {3.4.2.4}OpenPLC Runtime}{42}{subsubsection.3.4.2.4}%
+\contentsline {subsubsection}{\numberline {3.4.2.5}Nmap}{42}{subsubsection.3.4.2.5}%
+\contentsline {subsubsection}{\numberline {3.4.2.6}Python}{43}{subsubsection.3.4.2.6}%
+\contentsline {subsubsection}{\numberline {3.4.2.7}VMware Workstation and Ubuntu VM}{43}{subsubsection.3.4.2.7}%
+\contentsline {subsubsection}{\numberline {3.4.2.8}TIA Portal}{43}{subsubsection.3.4.2.8}%
+\contentsline {section}{\numberline {3.5}Network Configuration}{43}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}IP Addressing and Subnet Design}{43}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Static IP Configuration on the Raspberry Pi}{44}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Windows Routing Configuration}{45}{subsection.3.5.3}%
+\contentsline {subsection}{\numberline {3.5.4}SSH Stability and NIC Power Management}{45}{subsection.3.5.4}%
+\contentsline {section}{\numberline {3.6}Medium-Interaction Honeypot Implementation}{46}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Conpot Installation and Dockerization}{46}{subsection.3.6.1}%
+\contentsline {subsection}{\numberline {3.6.2}S7comm Protocol Configuration}{46}{subsection.3.6.2}%
+\contentsline {paragraph}{\texttt {template.xml} — The Databus}{46}{section*.30}%
+\contentsline {paragraph}{\texttt {s7comm.xml} — SZL Block Mappings}{47}{section*.31}%
+\contentsline {subsection}{\numberline {3.6.3}S7comm Binary Packet Engineering}{48}{subsection.3.6.3}%
+\contentsline {subsection}{\numberline {3.6.4}Network Fingerprint Hardening}{51}{subsection.3.6.4}%
+\contentsline {subsubsection}{\numberline {3.6.4.1}MAC Address Spoofing}{51}{subsubsection.3.6.4.1}%
+\contentsline {subsubsection}{\numberline {3.6.4.2}TTL Hardening}{52}{subsubsection.3.6.4.2}%
+\contentsline {subsubsection}{\numberline {3.6.4.3}Port Profile Hardening}{52}{subsubsection.3.6.4.3}%
+\contentsline {subsubsection}{\numberline {3.6.4.4}OS Fingerprint Suppression}{53}{subsubsection.3.6.4.4}%
+\contentsline {subsection}{\numberline {3.6.5}OpenPLC Installation and Configuration}{54}{subsection.3.6.5}%
+\contentsline {subsection}{\numberline {3.6.6}Water Tank Simulation Program}{55}{subsection.3.6.6}%
+\contentsline {subsection}{\numberline {3.6.7}Persistence and Auto-Start Configuration}{56}{subsection.3.6.7}%
+\contentsline {section}{\numberline {3.7}Low-Interaction Baseline Configuration}{56}{section.3.7}%
+\contentsline {subsection}{\numberline {3.7.1}Configuration Strategy}{56}{subsection.3.7.1}%
+\contentsline {subsection}{\numberline {3.7.2}Changes Applied}{57}{subsection.3.7.2}%
+\contentsline {subsection}{\numberline {3.7.3}Port 102 Accessibility}{57}{subsection.3.7.3}%
+\contentsline {subsection}{\numberline {3.7.4}TSAP Correction}{58}{subsection.3.7.4}%
+\contentsline {section}{\numberline {3.8}Real S7-1200 PLC Configuration}{58}{section.3.8}%
+\contentsline {subsection}{\numberline {3.8.1}Hardware and Firmware}{58}{subsection.3.8.1}%
+\contentsline {subsection}{\numberline {3.8.2}TIA Portal Configuration}{58}{subsection.3.8.2}%
+\contentsline {subsection}{\numberline {3.8.3}Ladder Logic and Fingerprint Extraction}{59}{subsection.3.8.3}%
+\contentsline {section}{\numberline {3.9}Predefined Vulnerability Implementation}{59}{section.3.9}%
+\contentsline {section}{\numberline {3.10}Attack Chain Design}{61}{section.3.10}%
+\contentsline {subsection}{\numberline {3.10.1}Methodological Basis}{61}{subsection.3.10.1}%
+\contentsline {subsection}{\numberline {3.10.2}Stage Design and MITRE Mapping}{61}{subsection.3.10.2}%
+\contentsline {subsection}{\numberline {3.10.3}Implementation}{62}{subsection.3.10.3}%
+\contentsline {section}{\numberline {3.11}Experimental Design}{63}{section.3.11}%
+\contentsline {subsection}{\numberline {3.11.1}Overview}{63}{subsection.3.11.1}%
+\contentsline {subsection}{\numberline {3.11.2}Experiment A: Weighted Feature Similarity Scoring}{63}{subsection.3.11.2}%
+\contentsline {subsubsection}{\numberline {3.11.2.1}Objective}{63}{subsubsection.3.11.2.1}%
+\contentsline {subsubsection}{\numberline {3.11.2.2}Feature Selection and Weight Assignment}{64}{subsubsection.3.11.2.2}%
+\contentsline {subsubsection}{\numberline {3.11.2.3}Scoring Formula}{64}{subsubsection.3.11.2.3}%
+\contentsline {subsubsection}{\numberline {3.11.2.4}Data Collection}{64}{subsubsection.3.11.2.4}%
+\contentsline {subsection}{\numberline {3.11.3}Experiment B: Interaction Depth and Deception Rate}{65}{subsection.3.11.3}%
+\contentsline {subsubsection}{\numberline {3.11.3.1}Objective}{65}{subsubsection.3.11.3.1}%
+\contentsline {subsubsection}{\numberline {3.11.3.2}Deception Rate Formula}{65}{subsubsection.3.11.3.2}%
+\contentsline {subsubsection}{\numberline {3.11.3.3}Pass/Fail Criteria}{65}{subsubsection.3.11.3.3}%
+\contentsline {subsection}{\numberline {3.11.4}Experiment C: ICMP Latency Analysis (Welch's t-Test)}{66}{subsection.3.11.4}%
+\contentsline {subsubsection}{\numberline {3.11.4.1}Objective}{66}{subsubsection.3.11.4.1}%
+\contentsline {subsubsection}{\numberline {3.11.4.2}Data Collection}{66}{subsubsection.3.11.4.2}%
+\contentsline {subsubsection}{\numberline {3.11.4.3}Handling of Sub-Millisecond Values}{66}{subsubsection.3.11.4.3}%
+\contentsline {subsubsection}{\numberline {3.11.4.4}Choice of Statistical Test}{66}{subsubsection.3.11.4.4}%
+\contentsline {subsubsection}{\numberline {3.11.4.5}Significance Threshold and Hypotheses}{67}{subsubsection.3.11.4.5}%
+\contentsline {chapter}{\numberline {IV}Results and Discussion}{68}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Overview of Results}{68}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Experiment A Results — Fingerprint Similarity}{69}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Overview}{69}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Feature-by-Feature Results}{69}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}Similarity Score Computation}{70}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Category Breakdown}{70}{subsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.2.5}Discussion}{72}{subsection.4.2.5}%
+\contentsline {section}{\numberline {4.3}Experiment B Results — Interaction Depth and Deception Rate}{74}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Overview}{74}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Per-Stage Aggregate Results}{74}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Deception Rate Computation}{75}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Discussion}{76}{subsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.4.1}Stages 1 and 2 — Universal Pass (Baseline Protocol Compliance)}{76}{subsubsection.4.3.4.1}%
+\contentsline {subsubsection}{\numberline {4.3.4.2}Stage 3 — SZL Failure on Both Honeypot Tiers}{76}{subsubsection.4.3.4.2}%
+\contentsline {subsubsection}{\numberline {4.3.4.3}Stages 4a and 4b — RPi Honeypot Only (Medium-Interaction Proof)}{77}{subsubsection.4.3.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.4.4}Stage 4c — S7 STOP Differentiation Between Honeypot Tiers}{78}{subsubsection.4.3.4.4}%
+\contentsline {subsubsection}{\numberline {4.3.4.5}Interpretation of Deception Rates}{79}{subsubsection.4.3.4.5}%
+\contentsline {section}{\numberline {4.4}Experiment C Results — Latency Analysis}{80}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Overview}{80}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Observed RTT Distributions}{80}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Descriptive Statistics}{81}{subsection.4.4.3}%
+\contentsline {subsubsection}{\numberline {4.4.3.1}Real S7-1200 PLC — Computed Mean and Standard Deviation}{81}{subsubsection.4.4.3.1}%
+\contentsline {subsection}{\numberline {4.4.4}Welch's t-Test Results}{82}{subsection.4.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.4.1}Comparison 1: RPi Honeypot vs Real S7-1200 PLC}{82}{subsubsection.4.4.4.1}%
+\contentsline {subsubsection}{\numberline {4.4.4.2}Comparison 2: VMware Conpot vs Real S7-1200 PLC}{83}{subsubsection.4.4.4.2}%
+\contentsline {subsubsection}{\numberline {4.4.4.3}Comparison 3: RPi Honeypot vs VMware Conpot}{83}{subsubsection.4.4.4.3}%
+\contentsline {subsection}{\numberline {4.4.5}Results Summary}{84}{subsection.4.4.5}%
+\contentsline {subsection}{\numberline {4.4.6}Discussion}{84}{subsection.4.4.6}%
+\contentsline {subsubsection}{\numberline {4.4.6.1}All Comparisons Are Statistically Significant — And This Was Expected}{85}{subsubsection.4.4.6.1}%
+\contentsline {subsubsection}{\numberline {4.4.6.2}The Real PLC's RTT Spike at 7ms}{85}{subsubsection.4.4.6.2}%
+\contentsline {subsubsection}{\numberline {4.4.6.3}RPi vs VMware — Physical vs Virtual Network Path}{86}{subsubsection.4.4.6.3}%
+\contentsline {subsubsection}{\numberline {4.4.6.4}Implications for Honeypot Detectability}{86}{subsubsection.4.4.6.4}%
+\contentsline {section}{\numberline {4.5}Vulnerability Assessment Summary}{87}{section.4.5}%
+\contentsline {subsection}{\numberline {4.5.1}Overview}{87}{subsection.4.5.1}%
+\contentsline {subsection}{\numberline {4.5.2}Individual Vulnerability Discussion}{88}{subsection.4.5.2}%
+\contentsline {subsubsection}{\numberline {4.5.2.1}Vulnerability 1 — Default/No Password Protection}{88}{subsubsection.4.5.2.1}%
+\contentsline {subsubsection}{\numberline {4.5.2.2}Vulnerabilities 2 and 3 — Direct Memory Access (Read and Write)}{88}{subsubsection.4.5.2.2}%
+\contentsline {subsubsection}{\numberline {4.5.2.3}Vulnerability 4 — Guessable Data Blocks}{89}{subsubsection.4.5.2.3}%
+\contentsline {subsubsection}{\numberline {4.5.2.4}Vulnerability 5 — Unrestricted Run/Stop Command}{90}{subsubsection.4.5.2.4}%
+\contentsline {subsubsection}{\numberline {4.5.2.5}Vulnerability 6 — Initial RUN State}{90}{subsubsection.4.5.2.5}%
+\contentsline {subsubsection}{\numberline {4.5.2.6}Vulnerability 7 — System Info (SZL) Disclosure}{91}{subsubsection.4.5.2.6}%
+\contentsline {subsubsection}{\numberline {4.5.2.7}Vulnerability 8 — Open Port 102}{91}{subsubsection.4.5.2.7}%
+\contentsline {section}{\numberline {4.6}Comparative Analysis Across All Experiments}{92}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}The Three-Tier Gradient}{92}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}What Produces the Performance Gap Between Honeypot Tiers}{93}{subsection.4.6.2}%
+\contentsline {subsection}{\numberline {4.6.3}Where the RPi Honeypot Matches the Real PLC}{94}{subsection.4.6.3}%
+\contentsline {subsection}{\numberline {4.6.4}Where the RPi Honeypot Differs from the Real PLC}{95}{subsection.4.6.4}%
+\contentsline {subsection}{\numberline {4.6.5}Answering the Central Research Question}{96}{subsection.4.6.5}%
+\contentsline {section}{\numberline {4.7}Limitations}{97}{section.4.7}%
+\contentsline {subsection}{\numberline {4.7.1}OS-Level TCP/IP Stack Fingerprinting}{98}{subsection.4.7.1}%
+\contentsline {subsection}{\numberline {4.7.2}Network Response Latency}{99}{subsection.4.7.2}%
+\contentsline {subsection}{\numberline {4.7.3}Decoupled Engine Architecture — STOP Command Non-Propagation}{101}{subsection.4.7.3}%
+\contentsline {subsection}{\numberline {4.7.4}SZL Query Format Compatibility}{103}{subsection.4.7.4}%
+\contentsline {subsection}{\numberline {4.7.5}Single Controlled Network Environment}{104}{subsection.4.7.5}%
+\contentsline {subsection}{\numberline {4.7.6}Summary of Limitations}{105}{subsection.4.7.6}%
+\contentsline {chapter}{\numberline {V}Conclusion and Recommendations}{107}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Conclusion}{107}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}RQ1: Effective Methodology for Medium-Interaction PLC Honeypot Design and Implementation}{107}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}RQ2: Dual-Engine Integration Superiority Over Low-Interaction Baseline}{108}{subsection.5.1.2}%
+\contentsline {subsection}{\numberline {5.1.3}RQ3: Similarity to the Real S7-1200 Across Three Evaluation Dimensions}{109}{subsection.5.1.3}%
+\contentsline {subsection}{\numberline {5.1.4}RQ4: Identifiable Limitations and Proposed Mitigations}{110}{subsection.5.1.4}%
+\contentsline {subsection}{\numberline {5.1.5}General Conclusion}{111}{subsection.5.1.5}%
+\contentsline {section}{\numberline {5.2}Recommendations}{112}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Artificial Delay Injection for Latency Calibration}{112}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Conpot-to-OpenPLC State Synchronization}{113}{subsection.5.2.2}%
+\contentsline {subsection}{\numberline {5.2.3}SZL Query Format Extension in Conpot}{114}{subsection.5.2.3}%
+\contentsline {subsection}{\numberline {5.2.4}Expanded Target PLC Emulation}{114}{subsection.5.2.4}%
+\contentsline {subsection}{\numberline {5.2.5}Attack Chain Validation Against Real PLC Program Upload and Download}{115}{subsection.5.2.5}%
+\contentsline {subsection}{\numberline {5.2.6}Real-World Network Environment Evaluation}{115}{subsection.5.2.6}%
+\contentsline {subsection}{\numberline {5.2.7}Live Threat Intelligence Collection}{116}{subsection.5.2.7}%
+\contentsline {subsection}{\numberline {5.2.8}Automated Fingerprint Configuration Pipeline}{116}{subsection.5.2.8}%
+\contentsline {chapter}{REFERENCES}{116}{section*.58}%
+\contentsline {chapter}{\numberline {A}Conpot Source Code Modifications}{121}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Modified \texttt {s7.py} (Byte-Offset Engineering)}{121}{appendix.A.1}%
+\contentsline {section}{\numberline {A.2}Complete Final \texttt {template.xml} Databus Configuration}{122}{appendix.A.2}%
+\contentsline {section}{\numberline {A.3}Complete Final \texttt {s7comm.xml} SZL Block Mapping Configuration}{124}{appendix.A.3}%
+\contentsline {chapter}{\numberline {B}OpenPLC Water Tank Simulation (IEC 61131-3 Structured Text)}{125}{appendix.B}%
+\contentsline {chapter}{CURRICULUM VITAE}{127}{section*.60}%

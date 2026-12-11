@@ -1,0 +1,18 @@
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Input-Process-Output (IPO) Conceptual Framework.}}{11}{figure.caption.19}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Medium-Interaction PLC Honeypot System Architecture. The dual-engine architecture showing Conpot handling S7comm on port~102 and OpenPLC handling Modbus TCP on port~502, both presenting as a single device on 192.168.10.10, alongside the low-interaction VMware Conpot baseline and the real S7-1200 high-interaction reference.}}{36}{figure.caption.24}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Protocol Encapsulation Stack for S7comm and Modbus TCP Communication}}{38}{figure.caption.25}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces System Flowchart of the RPi Honeypot Request Handling. Each incoming packet is first filtered by the kernel and iptables, then routed to Conpot (port~102), OpenPLC (port~502), or answered by iptables alone (closed or filtered ports).}}{39}{figure.caption.26}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces \texttt {ssl\_resp\_data} byte layout showing the placement of article number and firmware version fields at the offsets required by Nmap's \texttt {s7-info.nse} parser. Total headers before data = 29~bytes.}}{50}{figure.caption.34}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Experiment A radar chart comparing fingerprint similarity across five feature categories for all three tiers. The RPi Honeypot achieves full scores on Critical Network Identity and S7comm Fingerprint, the two highest-weight categories — while the VMware Conpot scores zero on S7comm Fingerprint.}}{71}{figure.caption.44}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Experiment B per-stage pass counts across 20 iterations for all three tiers.}}{74}{figure.caption.46}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Experiment C RTT distribution for all three tiers (N=300 per tier). The three distributions occupy clearly distinct RTT ranges with minimal overlap, consistent with statistically significant pairwise differences confirmed by Welch's t-test.}}{81}{figure.caption.49}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Mean ICMP RTT with $\pm $1 SD error bars for all three tiers. All pairwise differences are statistically significant at p < 0.001 by Welch's t-test. The real PLC's wider error bar reflects higher variance attributable to RTOS scan cycle scheduling.}}{84}{figure.caption.53}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Consolidated results across all three experiments. The RPi Honeypot consistently occupies the intermediate position between the low-interaction VMware Conpot and the real PLC across all three evaluation dimensions.}}{92}{figure.caption.56}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

@@ -1,0 +1,12 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ABSTRACT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\setstretch{1.5}
+\chapter*{ABSTRACT}
+    Industrial Control Systems (ICS) rely on Programmable Logic Controllers (PLCs) communicating through insecure protocols such as S7comm and Modbus TCP, making them attractive cyberattack targets. Although honeypots provide proactive deception-based defense, existing ICS solutions often lack the protocol fidelity and behavioral depth required to convincingly emulate real PLC hardware. This study designed, implemented, and evaluated a baseline medium-interaction PLC honeypot on a Raspberry Pi 4 emulating a Siemens S7-1200 CPU 1214C. Its dual-engine architecture combined modified Conpot for S7comm emulation on port 102 and OpenPLC for live IEC 61131-3 process execution via Modbus TCP on port 502, with network fingerprint hardening applied to the MAC address, TTL, port profile, and OS fingerprint. Evaluation compared the honeypot with a low-interaction VMware Conpot baseline and a real Siemens S7-1200 PLC through three experiments. Weighted feature similarity scores were 82.9\%, 40.0\%, and 100.0\% for the medium-, low-, and high-interaction tiers, respectively. Structured attack-chain deception rates over 20 iterations were 83.3\%, 50.0\%, and 100.0\%. Welch’s t-test on ICMP latency confirmed significant differences among all tiers ($p < 0.001$). Results demonstrate that commodity hardware and open-source software can produce a substantially more convincing medium-interaction ICS honeypot than a software-only baseline, despite limitations in OS-level TCP/IP detectability, latency, and engine-state synchronization.
+
+    \noindent
+    \textbf{Keywords | } Industrial Control Systems; PLC Honeypot; S7comm Protocol; Siemens S7-1200; Medium-Interaction Honeypot; Raspberry Pi
+
+\phantomsection
+\addcontentsline{toc}{chapter}{ABSTRACT}

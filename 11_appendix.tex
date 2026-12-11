@@ -1,0 +1,147 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of APPENDIX
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\appendix
+
+\chapter{Conpot Source Code Modifications}
+\label{ap:Appendix A}
+    
+    This appendix details the critical modifications made to the default Conpot 0.6.0 source code to successfully emulate the Siemens S7-1200 hardware fingerprint, specifically targeting the parser requirements of Nmap's \texttt{s7-info.nse} script.
+
+    \section{Modified \texttt{s7.py} (Byte-Offset Engineering)}
+    The rewritten \texttt{request\_ssl\_17()} and \texttt{request\_ssl\_28()} functions showing the byte-offset engineering, quote-stripping fix, firmware integer conversion, and the format string fix (\texttt{!H25s7s}).
+    
+\begin{lstlisting}[language=python, frame=lines, numbers=left, basicstyle=\scriptsize\ttfamily, breaklines=true, caption={Rewritten sections of \texttt{s7.py}}]
+    def request_ssl_17(self, data_ssl_index):
+# ...
+            # Parse firmware version string e.g. "4.5.1" into 3 raw integer bytes
+            fw_str = str(self.data_bus.get_value("s7_firmware_ver")).strip('"').strip("'")
+            try:
+                fw_parts = [int(x) for x in fw_str.split('.')]
+                while len(fw_parts) < 3:
+                    fw_parts.append(0)
+            except Exception:
+                fw_parts = [4, 5, 1]
+# ...
+            ssl_resp_data += b'\x00' * 4                       # padding  -> reach offset 14
+            ssl_resp_data += article                           # 20 bytes -> offset 14-33
+            ssl_resp_data += b'\x00' * 8                       # padding  -> offset 34-41
+            ssl_resp_data += article                           # 20 bytes -> offset 42-61
+            ssl_resp_data += b'\x00' * 31                      # padding  -> offset 62-92
+            ssl_resp_data += pack("!BBB", fw_parts[0], fw_parts[1], fw_parts[2])  # offset 93
+            ssl_resp_data += b'\x00' * 4                       # trailing padding
+# ...
+    def request_ssl_28(self, data_ssl_index):
+# ...
+        # craft module data 0x0002 - component name
+        ssl_resp_data += pack(
+            "!H25s7s",
+            0x02,  # 1  WORD   ( Data Index )
+            str_to_bytes(self.data_bus.get_value(current_ssl["W#16#0002"])),
+            # 12 WORDS  ( Name of component, padded with (0x00) )
+            str_to_bytes(""),
+        )  # 4  WORDS  ( RESERVED )
+\end{lstlisting}
+
+    \section{Complete Final \texttt{template.xml} Databus Configuration}
+\begin{lstlisting}[language=xml, frame=lines, numbers=left, basicstyle=\scriptsize\ttfamily, breaklines=true, caption={Final \texttt{template.xml} configuration}]
+<core>
+    <template>
+        <entity name="unit">S7-1200</entity>
+        <entity name="vendor">Siemens</entity>
+        <entity name="description">Siemens S7-1200 PLC</entity>
+        <entity name="protocols">HTTP, MODBUS, s7comm, SNMP</entity>
+        <entity name="creator">the conpot team</entity>
+    </template>
+    <databus>
+        <key_value_mappings>
+            <key name="FacilityName"><value type="value">"Mouser Factory"</value></key>
+            <key name="SystemName"><value type="value">"PLC_1"</value></key>
+            <key name="SystemDescription"><value type="value">"Siemens, SIMATIC, S7-1200"</value></key>
+            <key name="Uptime"><value type="function">conpot.emulators.misc.uptime.Uptime</value></key>
+            <key name="sysObjectID"><value type="value">"0.0"</value></key>
+            <key name="sysContact"><value type="value">"Siemens AG"</value></key>
+            <key name="sysName"><value type="value">"PLC_1"</value></key>
+            <key name="sysLocation"><value type="value">"Venus"</value></key>
+            <key name="sysServices"><value type="value">"72"</value></key>
+            <key name="memoryModbusSlave0BlockA"><value type="value">[random.randint(0,1) for b in range(0,128)]</value></key>
+            <key name="memoryModbusSlave0BlockB"><value type="value">[random.randint(0,1) for b in range(0,32)]</value></key>
+            <key name="memoryModbusSlave255BlockA"><value type="value">[random.randint(0,1) for b in range(0,128)]</value></key>
+            <key name="memoryModbusSlave255BlockB"><value type="value">[random.randint(0,1) for b in range(0,32)]</value></key>
+            <key name="memoryModbusSlave1BlockA"><value type="value">[random.randint(0,1) for b in range(0,128)]</value></key>
+            <key name="memoryModbusSlave1BlockB"><value type="value">[random.randint(0,1) for b in range(0,32)]</value></key>
+            <key name="memoryModbusSlave2BlockC"><value type="value">[random.randint(0,1) for b in range(0,8)]</value></key>
+            <key name="memoryModbusSlave2BlockD"><value type="value">[0 for b in range(0,32)]</value></key>
+            <key name="Copyright"><value type="value">"Original Siemens Equipment"</value></key>
+            <key name="s7_id"><value type="value">"S V-RNA069SS"</value></key>
+            <key name="s7_module_type"><value type="value">"CPU 1214C AC/DC/Rly"</value></key>
+            <key name="empty"><value type="value">""</value></key>
+            <key name="s7_article_num"><value type="value">"6ES7 214-1BG40-0XB0 "</value></key>
+            <key name="s7_firmware_ver"><value type="value">"4.5.1"</value></key>
+        </key_value_mappings>
+    </databus>
+</core>
+\end{lstlisting}
+
+    \section{Complete Final \texttt{s7comm.xml} SZL Block Mapping Configuration}
+\begin{lstlisting}[language=xml, frame=lines, numbers=left, basicstyle=\scriptsize\ttfamily, breaklines=true, caption={Final \texttt{s7comm.xml} configuration}]
+<s7comm enabled="True" host="0.0.0.0" port="10201">
+    <system_status_lists>
+        <ssl id="W#16#xy1C" name="Component Identification">
+            <system_name id="W#16#0001">SystemName</system_name>
+            <module_name id="W#16#0002">SystemDescription</module_name>
+            <plant_ident id="W#16#0003">FacilityName</plant_ident>
+            <copyright id="W#16#0004">Copyright</copyright>
+            <serial id="W#16#0005">s7_id</serial>
+            <module_type_name id="W#16#0007">s7_module_type</module_type_name>
+            <oem_id id="W#16#000A">empty</oem_id>
+            <location id="W#16#000B">empty</location>
+        </ssl>
+        <ssl id="W#16#xy11" name="Module Identification">
+            <module_identification id="W#16#0001">s7_article_num</module_identification>
+            <hardware_identification id="W#16#0006">s7_article_num</hardware_identification>
+            <firmware_identification id="W#16#0007">s7_article_num</firmware_identification>
+        </ssl>
+    </system_status_lists>
+</s7comm>
+\end{lstlisting}
+
+\chapter{OpenPLC Water Tank Simulation (IEC 61131-3 Structured Text)}
+\label{ap:Appendix B}
+
+    The complete \texttt{.st} source file for the revised Water Tank Simulation program with I/O address mappings (\texttt{AT \%QW0}, \texttt{AT \%QX0.0}, etc.), including the \texttt{CONFIGURATION} block specifying the 100ms scan cycle.
+
+\begin{lstlisting}[frame=lines, numbers=left, basicstyle=\scriptsize\ttfamily, breaklines=true, caption={OpenPLC Water Tank Simulation Source Code}]
+PROGRAM WaterTankSimulation
+  VAR
+    TankLevel AT %QW0 : INT := 0;
+    Filling AT %QX0.0 : BOOL := TRUE;
+    FillRate AT %QW1 : INT := 1;
+    DrainRate AT %QW2 : INT := 1;
+    MaxLevel AT %QW3 : INT := 100;
+  END_VAR
+
+  IF Filling THEN
+    TankLevel := TankLevel + FillRate;
+    IF TankLevel >= MaxLevel THEN
+      Filling := FALSE;
+    END_IF;
+  ELSE
+    TankLevel := TankLevel - DrainRate;
+    IF TankLevel <= 0 THEN
+      Filling := TRUE;
+    END_IF;
+  END_IF;
+
+END_PROGRAM
+
+CONFIGURATION Config0
+  RESOURCE Res0 ON PLC
+    TASK task0(INTERVAL := T#100ms, PRIORITY := 0);
+    PROGRAM instance0 WITH task0 : WaterTankSimulation;
+  END_RESOURCE
+END_CONFIGURATION
+\end{lstlisting}

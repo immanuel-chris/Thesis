@@ -1,0 +1,17 @@
+{
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        "**/c:\\thesis_paper\\Manuscript.aux": true,
+        "**/c:\\thesis_paper\\Manuscript.log": true,
+        "**/c:\\thesis_paper\\Manuscript.gz": true,
+        "**/c:\\thesis_paper\\Manuscript.out": true,
+        "**/c:\\thesis_paper\\01_certification_of_panel_approval.aux": true,
+        "**/c:\\thesis_paper\\01_certification_of_panel_approval.log": true,
+        "**/c:\\thesis_paper\\01_certification_of_panel_approval.gz": true,
+        "**/c:\\thesis_paper\\01_certification_of_panel_approval.out": true
+    }
+}

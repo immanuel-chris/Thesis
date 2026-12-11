@@ -1,0 +1,742 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%---------------------------------------------------------------------%
+% Start of CHAPTER 1 — INTRODUCTION
+%---------------------------------------------------------------------%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\thechapter}{\Roman{chapter}}
+\chapter{Introduction}
+    \thispagestyle{empty} 
+    \pagenumbering{arabic} 
+    \label{ch:Introduction}
+    \renewcommand{\thechapter}{\arabic{chapter}}
+
+%======================================================================
+\section{Background of the Study}
+%======================================================================
+
+In recent decades, industrial environments have undergone a profound
+transformation, moving from isolated, ``air-gapped'' networks to
+interconnected systems that merge Operational Technology (OT) with
+Information Technology (IT). While this convergence, often referred
+to as IT/OT convergence, has improved operational efficiency and
+productivity, it has also significantly expanded the attack surface
+for cyber threats. As a result, industrial systems have become
+increasingly complex and critical, targeted by multiple attack
+vectors that were not previously considered \citep{rubio2019current}.
+
+At the heart of these systems are Programmable Logic Controllers
+(PLCs), specialized computing devices that execute automated control
+functions for critical processes in sectors such as manufacturing,
+energy, water treatment, and utilities. PLCs are integral to a wide
+array of essential services, from managing power grids to regulating
+water treatment facilities. However, as these devices become
+increasingly networked, a consequence of the Industrial Internet of
+Things (IIoT) and Industry 4.0 paradigms, they are also becoming
+attractive targets for malicious actors \citep{miller2012ics}.
+
+The severity of this threat has been underscored by a series of
+high-profile cyberattacks on industrial infrastructure. The Stuxnet
+worm of 2010 demonstrated the potential for sophisticated malware to
+physically damage industrial equipment by manipulating PLC behaviour
+\citep{langner2011stuxnet}. More recently, the Colonial Pipeline
+attack of 2021 illustrated how intrusions targeting IT systems can
+produce cascading, disruptive effects on OT operations
+\citep{icsalertnotes2021colonial}. These incidents collectively
+demonstrate that the compromise of industrial control systems
+constitutes a direct threat to public safety, national security, and
+economic stability.
+
+Protecting PLCs presents unique and persistent challenges. Many of
+these systems were designed decades ago, long before cybersecurity
+was a primary engineering concern. As a result, they often rely on
+unauthenticated and unencrypted communication protocols such as
+S7comm, Modbus, and DNP3 which offer little to no protection
+against modern threats. Research confirms that while these protocols
+are efficient for machine-to-machine communication, they contain
+fundamental flaws in authentication, authorization, and encryption
+\citep{wang2023survey}. Furthermore, the operational requirements
+of industrial environments, including high availability, deterministic
+timing, and long equipment lifecycles, make applying conventional
+IT security practices (such as frequent patching or network traffic
+inspection) difficult or inappropriate.
+
+Given these vulnerabilities, traditional reactive defenses such as
+firewalls and antivirus software are insufficient. These tools
+require constant updates and are often ineffective against
+sophisticated zero-day exploits and increasingly well-organized
+threat actors targeting ICS environments
+\citep{marali2019cybersecurity, maesschalck2021don}. The convergence
+of IT and OT has rendered conventional perimeter defenses inadequate,
+necessitating a shift toward more proactive and deception-based
+security approaches.
+
+This is where honeypots become relevant. A honeypot is a deliberately
+deceptive system designed to mimic real devices, such as a PLC, to
+attract, observe, and study attackers in a controlled environment
+\citep{spitzner2003honeypots}. Unlike passive monitoring tools,
+honeypots actively engage adversaries, enabling researchers to gather
+threat intelligence on scanning behaviours, exploitation techniques,
+and attacker tools. By deploying honeypots tailored to ICS
+environments, security professionals can obtain actionable insights
+to inform detection rules, defensive strategies, and incident
+response procedures. As cyber threats against critical infrastructure
+continue to rise, the development and study of ICS honeypots
+represent a necessary and promising avenue for strengthening
+industrial cybersecurity \citep{antonioli2016towards}.
+
+Existing ICS honeypots are predominantly software-based, simulating
+industrial protocols on standard operating systems without any
+physical hardware component. While these provide some utility for
+network-level deception, they often fail to convincingly replicate
+the behavioral, fingerprint, and timing characteristics of real
+physical PLCs \citep{zhu2024survey}. Experienced attackers can
+detect them through network fingerprinting, timing analysis, or
+protocol response anomalies. A hardware-based approach using
+commodity embedded hardware such as the Raspberry Pi to host the
+honeypot provides a more authentic physical network presence,
+complements software emulation with genuine embedded OS
+characteristics, and is significantly more cost-effective than
+deploying real PLC hardware.
+
+This study addresses these limitations by designing, implementing,
+and evaluating a medium-interaction hardware PLC honeypot on a
+Raspberry Pi that emulates the network identity and protocol behavior
+of a Siemens S7-1200 PLC, and comparing it against both a
+low-interaction software baseline and the real Siemens S7-1200
+hardware.
+
+%======================================================================
+\section{Statement of the Problem}
+%======================================================================
+
+Industrial Control Systems remain critically vulnerable to
+cyberattacks, yet deception technologies such as honeypots are
+significantly underutilized in ICS security. The fundamental
+challenge lies in the quality of emulation: a honeypot that is
+easily identified as artificial provides no deception value and
+renders the threat intelligence it captures unreliable, since
+sophisticated attackers will behave differently once they recognize
+they are interacting with a decoy \citep{alhawawreh2024systematic}.
+
+Existing ICS honeypot solutions present a dilemma across the
+interaction spectrum. Low-interaction honeypots are simple to deploy
+and maintain but provide only superficial protocol emulation,
+making them identifiable through fingerprinting and ineffective
+against anything beyond basic reconnaissance
+\citep{alhawawreh2024systematic}. High-interaction honeypots that
+use real PLC hardware provide the most authentic emulation but
+introduce significant operational risk. A compromised high-interaction
+honeypot can serve as an entry point for attacks on the surrounding
+network, and the cost of dedicated PLC hardware makes broad
+deployment impractical \citep{alhawawreh2024systematic}. Medium-interaction
+honeypots occupy a theoretically advantageous middle ground but have
+seen limited systematic implementation and evaluation in the ICS
+context, particularly on commodity hardware platforms.
+
+Furthermore, the comparative evaluation of honeypot tiers against
+real PLC hardware in a controlled, measurable experimental framework
+is largely absent from the existing literature. Most ICS honeypot
+studies evaluate their implementations in isolation, measuring
+whether a tool can emulate a given protocol, rather than quantifying
+how closely the emulation resembles real hardware across multiple
+fingerprinting dimensions simultaneously.
+
+This study addresses these gaps by developing a medium-interaction
+PLC honeypot on a Raspberry~Pi that emulates the Siemens S7-1200
+CPU~1214C, and evaluating it through three structured experiments
+that compare its fingerprint similarity, interaction depth, and
+network latency against both a low-interaction VMware-based Conpot
+baseline and the real Siemens S7-1200 PLC.
+
+%======================================================================
+\section{Research Questions}
+%======================================================================
+
+This study seeks to answer the following research questions:
+
+\begin{enumerate}
+    \item What is an effective methodology for designing and
+    implementing a medium-interaction hardware PLC honeypot on a
+    Raspberry Pi that emulates the network fingerprint and protocol
+    behavior of a Siemens S7-1200 PLC?
+
+    \item How can open-source tools (Conpot and OpenPLC) be
+    integrated on a single Raspberry Pi hardware platform to produce
+    a convincing PLC deception environment that is
+    meaningfully superior to a low-interaction software-only baseline?
+
+    \item How closely does the medium-interaction RPi honeypot
+    resemble the real Siemens S7-1200 PLC across network fingerprint
+    similarity, interaction depth, and network response latency
+    when evaluated using a structured three-tier comparative
+    framework?
+
+    \item What are the identifiable limitations of Raspberry Pi-based
+    medium-interaction PLC emulation in comparison to real PLC
+    hardware?
+\end{enumerate}
+
+%======================================================================
+\section{Objectives of the Study}
+%======================================================================
+
+\subsection*{General Objective}
+
+The general objective of this study is to design, implement, and
+comparatively evaluate a baseline medium-interaction PLC honeypot on
+a Raspberry Pi that emulates the network identity and S7comm protocol
+behavior of a Siemens S7-1200 PLC, demonstrating its effectiveness
+relative to a low-interaction baseline and a real PLC high-interaction
+reference within a controlled laboratory environment.
+
+\subsection*{Specific Objectives}
+
+\begin{enumerate}
+    \item To design and implement a dual-engine medium-interaction
+    honeypot on a Raspberry Pi by integrating Conpot (for S7comm
+    protocol emulation) and OpenPLC (for live IEC~61131-3 control
+    logic execution and Modbus TCP process data exposure), including
+    all necessary network fingerprint hardening (MAC address spoofing,
+    TTL configuration, OS fingerprint suppression, and port profile
+    matching) to emulate a Siemens S7-1200 CPU~1214C.
+
+    \item To quantify the fingerprint similarity between the
+    medium-interaction RPi Honeypot, the low-interaction VMware Conpot
+    baseline, and the real Siemens S7-1200 PLC using a 15-feature
+    weighted scoring scheme across five fingerprinting categories.
+
+    \item To evaluate the interaction depth and deception capability
+    of each tier through a structured four-stage attack chain based
+    on MITRE ATT\&CK for ICS techniques, executed over 20 iterations
+    per target, and expressed as a per-tier deception rate.
+
+    \item To determine whether the network response latency
+    of the medium-interaction honeypot is statistically
+    distinguishable from the real PLC and the low-interaction
+    baseline using Welch's independent samples t-test.
+
+    \item To document and analyze the specific limitations of
+    Raspberry Pi-based medium-interaction PLC emulation.
+\end{enumerate}
+
+%======================================================================
+\section{Originality of the Study}
+%======================================================================
+
+This study presents a distinct contribution to the field of ICS
+cybersecurity through three interconnected dimensions of originality.
+
+\textbf{Hardware-grounded medium-interaction emulation.} While
+previous ICS honeypot research has explored purely virtual honeypots
+\citep{antonioli2016towards, djanali2022ics} or generic Raspberry
+Pi-based deployments, this study specifically combines commodity
+embedded hardware with a carefully engineered dual-engine software
+architecture to produce a medium-interaction honeypot whose
+network-visible characteristics match a specific real PLC model at
+the level of individual protocol packet byte offsets. The S7comm
+binary packet engineering, rewriting Conpot's \texttt{request\_ssl\_17()}
+to place hardware identity data at the exact byte positions required
+by Nmap's \texttt{s7-info.nse} parser, represents an original
+technical contribution not present in prior Conpot-based ICS honeypot
+literature.
+
+\textbf{Three-tier structured comparative evaluation.} The study
+introduces a formal three-tier evaluation framework that simultaneously
+compares a low-interaction software baseline, a medium-interaction
+hardware honeypot, and real PLC hardware using three complementary
+experiments: weighted fingerprint similarity scoring, structured
+attack chain deception rate measurement, and Welch's t-test latency
+analysis. This multi-dimensional comparative approach provides a more
+rigorous and reproducible evaluation methodology than single-axis
+assessments typical in prior ICS honeypot literature.
+
+\textbf{Targeted emulation with live process execution.} Unlike
+static protocol emulators that return fixed responses, the RPi
+Honeypot integrates OpenPLC's live IEC~61131-3 execution engine,
+producing time-varying Modbus process data that changes with every
+scan cycle. This live execution backend represents a qualitative
+advancement over low-interaction emulation and provides behavioral
+evidence for the medium-interaction classification that is directly
+measurable through the experimental framework.
+
+%======================================================================
+\section{Significance of the Study}
+%======================================================================
+
+This study holds significant value for multiple stakeholders within
+the cybersecurity, industrial, and academic communities.
+
+For the \textbf{Cybersecurity Community}, this research contributes
+a practical, validated methodology for deploying medium-interaction
+PLC honeypots using accessible, low-cost hardware. The implementation
+demonstrates that commodity hardware combined with open-source
+software can produce a convincing ICS deception environment capable
+of capturing protocol-level attacker behavior. The documented
+vulnerability set, including unauthenticated S7comm sessions,
+unprotected Modbus process memory access, and unrestricted CPU STOP
+commands, provides a realistic attack surface aligned with documented
+real-world ICS weaknesses \citep{klick2015internet, stouffer2015guide}.
+
+For \textbf{Industrial Organizations}, this work offers a proof-of-concept
+for a low-cost, repeatable honeypot deployment methodology. The
+Raspberry Pi hardware platform and open-source software stack
+(Conpot, OpenPLC, Docker) are financially accessible to organizations
+of all sizes, including those that cannot afford dedicated commercial
+ICS security appliances. The study's documented methodology provides
+a blueprint that organizations can adapt for their own specific
+PLC environments by substituting the target device's fingerprint data.
+
+For \textbf{Academia and Future Researchers}, the three-tier
+comparative framework and the documented limitations
+provide a structured foundation for future ICS honeypot
+research. Specific future work directions identified in this study 
+represent concrete, technically scoped research problems
+that subsequent studies can directly build upon.
+
+%======================================================================
+\section{Scope and Limitations of the Study}
+%======================================================================
+
+\subsection*{Scope of the Study}
+
+\begin{itemize}
+    \item \textbf{Platform.} The medium-interaction honeypot is
+    developed and implemented on a \textbf{Raspberry Pi 4 Model B}
+    as the primary hardware platform.
+
+    \item \textbf{Target Emulation.} The honeypot emulates the
+    \textbf{Siemens S7-1200 CPU 1214C AC/DC/Rly} (article number
+    6ES7~214-1BG40-0XB0, firmware version V4.5.1) — a widely-deployed
+    entry-level PLC in industrial automation environments.
+
+    \item \textbf{Software Stack.} The implementation uses exclusively
+    open-source software: \textbf{Conpot} (S7comm protocol emulation),
+    \textbf{OpenPLC v3} (IEC~61131-3 Structured Text execution and
+    Modbus TCP), and \textbf{Docker} (Conpot containerization).
+
+    \item \textbf{Protocol Focus.} The study concentrates on two
+    industrial protocols: \textbf{S7comm} (port 102, handled by
+    Conpot) for fingerprinting and protocol handshake emulation, and
+    \textbf{Modbus TCP} (port 502, handled by OpenPLC) for live
+    process data read and write operations.
+
+    \item \textbf{Interaction Level.} The honeypot is designed and
+    classified as a \textbf{medium-interaction} honeypot. It responds
+    to S7comm session establishment, SZL hardware fingerprint queries,
+    CPU STOP commands, and Modbus process data operations — providing
+    substantially deeper interaction than a low-interaction emulator
+    — but does not simulate the full internal behavior or physical I/O
+    of a real PLC.
+
+    \item \textbf{Vulnerability Simulation.} The honeypot simulates
+    a \textbf{predefined set of eight vulnerabilities}: default/no
+    password protection, direct memory access via Modbus (read and
+    write), guessable sequential register addressing, unrestricted
+    S7 Run/Stop commands, initial RUN state on boot, SZL hardware
+    information disclosure, and open port 102.
+
+    \item \textbf{Controlled Experiment.} All attack simulations are
+    conducted in a \textbf{fully isolated laboratory environment}.
+    A Windows laptop is used as the attacker/scanner machine. The
+    honeypot is not exposed to the public internet at any point.
+
+    \item \textbf{Comparative Evaluation.} The study employs a
+    \textbf{three-tier framework}: low-interaction (VMware Conpot
+    on Ubuntu VM), medium-interaction (RPi Honeypot), and
+    high-interaction reference (real Siemens S7-1200 PLC). Three structured
+    experiments measure fingerprint similarity, interaction depth,
+    and network latency.
+\end{itemize}
+
+\subsection*{Limitations of the Study}
+
+\begin{itemize}
+    \item \textbf{No Physical Process Simulation.} The honeypot
+    does not simulate the complex physics or behavior of an actual
+    industrial process. The Water Tank Simulation executes real
+    control logic, but its register values represent a mathematical
+    model, not a physical system with genuine sensors and actuators.
+
+    \item \textbf{Controlled Environment Only.} All experiments are
+    conducted in an isolated laboratory segment. The study does not
+    capture real-world attacker traffic from the public internet,
+    and conclusions are based on simulated attack scenarios.
+
+    \item \textbf{OS-Level TCP/IP Stack Detectability.} Despite
+    fingerprint hardening (MAC spoofing, TTL=255, OS probe blocking),
+    Nmap's \texttt{-O} aggressive OS guess list still references
+    Linux variants. Full TCP/IP stack behavioral masking would
+    require kernel replacement, which is incompatible with the
+    honeypot's software dependencies.
+
+    \item \textbf{Network Response Latency Gap.} Both software-based
+    honeypot tiers respond to ICMP ping requests significantly faster
+    than the real PLC due to the absence of RTOS scan cycle scheduling
+    constraints. This difference is statistically confirmed and
+    represents a detectable characteristic under deliberate timing
+    analysis.
+
+    \item \textbf{Decoupled Engine Architecture.} The S7 STOP command
+    acknowledged by Conpot does not propagate to OpenPLC's Modbus
+    runtime. A cross-protocol behavioral verification step by a
+    sophisticated attacker would reveal this inconsistency.
+
+    \item \textbf{Single Target PLC Model.} The study targets
+    exclusively the Siemens S7-1200 CPU~1214C. Findings may not
+    generalize directly to other Siemens models, other manufacturers'
+    PLCs, or other industrial protocols without additional adaptation.
+
+    \item \textbf{No New Framework Development.} This study does not
+    develop a new honeypot framework from scratch; it integrates and
+    modifies existing open-source tools. The originality lies in the
+    integration methodology, the byte-offset engineering, and the
+    evaluation framework.
+
+    \item \textbf{Single Network Environment.} All experiments are
+    conducted on a single isolated segment with direct Ethernet
+    connections and no intermediate routing. Results may vary in
+    more complex network topologies with managed switches, VLANs, or
+    additional network hops.
+\end{itemize}
+
+%======================================================================
+\section{Conceptual Framework}
+%======================================================================
+
+The conceptual framework of this study is structured as an
+\textbf{Input-Process-Output (IPO)} model that illustrates how the
+hardware platform, software tools, and theoretical knowledge (Inputs)
+are transformed through a structured design, implementation, and
+evaluation process (Process) into measurable research outputs and
+findings (Output). Figure~\ref{fig:ipf} presents this framework
+visually.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/conceptual_framework.pdf}
+    \caption{Input-Process-Output (IPO) Conceptual Framework.}
+    \label{fig:ipf}
+\end{figure}
+
+\subsection*{Input}
+
+\begin{itemize}
+    \item \textbf{Hardware:} Raspberry Pi 4 Model B (honeypot
+    platform); Windows laptop (attacker/scanner machine); Siemens
+    S7-1200 CPU 1214C (high-interaction reference); unmanaged
+    Ethernet switch; VMware Workstation with Ubuntu VM
+    (low-interaction baseline).
+
+    \item \textbf{Software and Frameworks:} Raspberry Pi OS
+    (64-bit, kernel 6.12); Conpot ICS/SCADA honeypot framework
+    (S7comm protocol emulation); OpenPLC v3 runtime (IEC~61131-3
+    execution, Modbus TCP); Docker CE (Conpot containerization);
+    Nmap v7.95 (network scanning and fingerprinting); Python 3.x
+    (attack chain scripting); TIA Portal V19 (PLC configuration).
+
+    \item \textbf{Theoretical Knowledge:} ICS/OT cybersecurity
+    principles; S7comm and Modbus TCP protocol specifications;
+    RFC~1006/ISO-on-TCP (COTP); known Siemens S7-1200 vulnerability
+    profiles \citep{klick2015internet}; MITRE ATT\&CK for ICS
+    framework \citep{mitreattack2023}; honeypot classification
+    taxonomy \citep{spitzner2003honeypots}; IEC~61131-3 PLC
+    programming standard \citep{alves2014openplc}.
+
+    \item \textbf{Controlled Network Environment:} Isolated
+    192.168.10.0/24 Ethernet segment; three-tier device layout
+    (Windows attacker, RPi honeypot, real PLC); VMware NAT network
+    (192.168.222.x) for low-interaction baseline.
+\end{itemize}
+
+\subsection*{Process}
+
+\begin{enumerate}
+    \item \textbf{Design and Architecture:}
+    \begin{itemize}
+        \item Define the dual-engine architecture: Conpot for S7comm
+        (port~102) and OpenPLC for Modbus TCP (port~502).
+        \item Establish the three-tier comparative framework (low /
+        medium / high interaction).
+        \item Select the target emulation device (Siemens S7-1200
+        CPU~1214C) and extract its baseline fingerprint.
+    \end{itemize}
+
+    \item \textbf{Implementation:}
+    \begin{itemize}
+        \item Configure the isolated network segment with static IP
+        addresses and on-link routing.
+        \item Modify Conpot's \texttt{s7.py}, \texttt{template.xml},
+        and \texttt{s7comm.xml} to produce correctly structured SZL
+        responses matching the real PLC's fingerprint.
+        \item Apply network fingerprint hardening: MAC address
+        spoofing, TTL=255, port profile via iptables, OS fingerprint
+        suppression.
+        \item Configure and integrate OpenPLC with the Water Tank
+        Simulation program (IEC~61131-3 Structured Text with I/O
+        address mappings).
+        \item Configure the low-interaction VMware Conpot baseline
+        with deliberate partial customization.
+        \item Configure the real S7-1200 PLC via TIA Portal with
+        PUT/GET enabled and no access protection.
+        \item Implement eight predefined vulnerabilities and verify
+        each.
+    \end{itemize}
+
+    \item \textbf{Experimental Evaluation:}
+    \begin{itemize}
+        \item \textbf{Experiment A:} Execute structured Nmap scans
+        against all three tiers; score 15 fingerprint features using
+        a weighted similarity scheme; compute per-tier similarity
+        percentages.
+        \item \textbf{Experiment B:} Execute a four-stage (six
+        sub-stage) attack chain script (\texttt{attack\_chain.py})
+        for 20 iterations per tier; record per-stage pass/fail
+        results; compute deception rates.
+        \item \textbf{Experiment C:} Collect 300 ICMP RTT samples
+        per tier via \texttt{ping -n 100} (3 runs); compute
+        descriptive statistics; conduct Welch's t-test for three
+        pairwise comparisons.
+    \end{itemize}
+\end{enumerate}
+
+\subsection*{Output}
+
+\begin{itemize}
+    \item \textbf{Functional Medium-Interaction PLC Honeypot:} A
+    working Raspberry Pi honeypot that emulates a Siemens S7-1200
+    at the network fingerprint and protocol interaction levels,
+    auto-starting all services on boot.
+
+    \item \textbf{Experiment A Results — Fingerprint Similarity:}
+    Quantified per-tier weighted similarity scores against the real
+    PLC (Low: 40.0\%, Medium: 82.9\%, High: 100.0\%).
+
+    \item \textbf{Experiment B Results — Deception Rate:} Per-tier
+    deception rates from the 20-iteration attack chain (Low: 50.0\%,
+    Medium: 83.3\%, High: 100.0\%).
+
+    \item \textbf{Experiment C Results — Latency Analysis:}
+    Statistical confirmation that all three tiers' ICMP RTT
+    distributions are significantly different from each other
+    ($p < 0.001$, Welch's t-test), with mean RTTs of 0.60~ms (Low),
+    1.04~ms (Medium), and 2.58~ms (High).
+
+    \item \textbf{Documented Methodology:} A complete, reproducible
+    implementation guide covering dual-engine integration, S7comm
+    binary packet engineering, network fingerprint hardening, and
+    experimental validation procedures.
+
+    \item \textbf{Limitations and Future Work:} Documentation of
+    five identified limitations with specific, technically scoped
+    mitigation proposals for each.
+\end{itemize}
+
+%\begin{figure}[htbp]
+%    \centering
+%    \includegraphics[width=\textwidth]{Figures/three_tier_framework.pdf}
+%    \caption{Three-Tier Comparative Evaluation Framework. The
+%    framework positions the medium-interaction RPi Honeypot between
+%    the low-interaction VMware Conpot baseline and the real Siemens
+%    S7-1200 PLC high-interaction reference. Arrows indicate the
+%    evaluation direction: each tier is assessed against the real PLC
+%    as the 100\% reference using Experiments A, B, and C.}
+%    \label{fig:three_tier_fw}
+%\end{figure}
+
+%======================================================================
+\section{Definition of Terms}
+%======================================================================
+
+\textbf{Conpot.} An open-source, low-interaction ICS/SCADA honeypot
+framework developed by the MushMush Foundation. In this study, Conpot
+is deployed inside a Docker container on the Raspberry Pi and
+modified to emulate the S7comm protocol responses of a Siemens
+S7-1200, including the System Status List (SZL) hardware fingerprint
+and S7 CPU control functions.
+
+\textbf{COTP (Connection-Oriented Transport Protocol).} A session-layer
+protocol defined in ISO~8073 that establishes and manages transport
+connections for S7comm communication. COTP is carried over TCP using
+RFC~1006 (ISO-on-TCP) and must be successfully negotiated before any
+S7 commands can be sent. The COTP Connection Request/Confirm
+handshake (CR/CC, codes 0xE0/0xD0) is Stage~2 of the attack chain
+used in this study.
+
+\textbf{Deception Rate.} A metric used in Experiment~B of this study,
+defined as the proportion of successful (pass) outcomes across all
+scored attack chain stages and iterations for a given tier, expressed
+as a percentage. Stages marked N/A (not applicable because the
+required capability is absent) are excluded from the calculation.
+
+\textbf{Docker.} A containerization platform that packages an
+application and its dependencies into a portable, isolated container.
+In this study, Docker is used to deploy Conpot on the Raspberry Pi,
+enabling port mapping from the privileged port~102 to Conpot's
+internal port~10201 and isolating Conpot's Python dependencies from
+OpenPLC.
+
+\textbf{High-Interaction Honeypot.} A honeypot that exposes a real,
+fully functional system to attackers, providing the most authentic
+interaction but carrying the highest risk of compromise and the
+greatest resource cost. In this study, the real Siemens S7-1200 PLC
+configured without access protection serves as the high-interaction
+reference tier.
+
+\textbf{Honeypot.} A decoy system deliberately designed to attract
+and engage potential attackers by appearing to be a legitimate, often
+vulnerable system. Honeypots are used to detect unauthorized access,
+study attacker behavior, and gather threat intelligence without
+risking real production systems \citep{spitzner2003honeypots}.
+
+\textbf{ICS (Industrial Control System).} A broad term encompassing
+the various types of control systems and associated instrumentation
+used for industrial process control, including Supervisory Control
+and Data Acquisition (SCADA) systems, Distributed Control Systems
+(DCS), and Programmable Logic Controllers (PLCs). ICS environments
+are prevalent in critical infrastructure sectors such as energy,
+water, transportation, and manufacturing.
+
+\textbf{IIoT (Industrial Internet of Things).} The application of
+IoT technologies, networked sensors, embedded computing, and cloud
+connectivity, to industrial environments. The IIoT accelerates
+IT/OT convergence but also introduces new cybersecurity risks by
+connecting previously isolated OT systems to IP networks.
+
+\textbf{IT/OT Convergence.} The integration of Information Technology
+(IT) systems (computing, networking, data management) with Operational
+Technology (OT) systems (industrial control hardware and software).
+Convergence improves operational efficiency but expands the attack
+surface of industrial environments by exposing OT systems to
+network-based threats previously associated only with IT.
+
+\textbf{Low-Interaction Honeypot.} A honeypot that emulates only
+the basic network services and responses of a target device, without
+executing real application logic or maintaining genuine system state.
+Low-interaction honeypots are simple to deploy and maintain but
+provide limited fidelity and are identifiable by sophisticated
+attackers through protocol response anomalies. In this study, the
+VMware-hosted Conpot instance serves as the low-interaction baseline.
+
+\textbf{Medium-Interaction Honeypot.} A honeypot that provides a
+level of interaction between low and high interaction responding
+to a wider range of attacker commands with more realistic protocol
+behavior and, in this study, backed by a genuinely executing control
+logic program. Medium-interaction honeypots aim to provide sufficient
+fidelity to deceive reconnaissance tools and initial exploitation
+attempts while limiting the risk of full system compromise.
+
+\textbf{MITRE ATT\&CK for ICS.} A publicly available knowledge base
+of adversary tactics, techniques, and procedures (TTPs) specific to
+industrial control system environments, maintained by the MITRE
+Corporation \citep{mitreattack2023}. It is used in this study to
+ground the attack chain design (Experiment~B) in recognized, real-world
+ICS attack methodology.
+
+\textbf{Modbus TCP.} A widely used industrial communication protocol
+that operates over TCP/IP (default port 502). Modbus TCP uses a
+simple request-response model with no built-in authentication,
+allowing any device with network access to read or write process
+variables. In this study, OpenPLC serves Modbus TCP data from the
+executing Water Tank Simulation.
+
+\textbf{Nmap (Network Mapper).} An open-source network scanning tool
+used for host discovery, port scanning, service version detection,
+and OS fingerprinting. In this study, Nmap v7.95 is the primary
+scanning tool for all three experimental tiers, using the
+\texttt{s7-info.nse} script for S7comm hardware fingerprinting and
+the \texttt{modbus-discover.nse} script for Modbus server detection.
+
+\textbf{OpenPLC.} An open-source, cross-platform implementation of
+the IEC~61131-3 PLC runtime standard, developed by the OpenPLC
+Project \citep{alves2014openplc}. In this study, OpenPLC v3 executes
+the Water Tank Simulation program in Structured Text and exposes its
+process variables via Modbus TCP on port~502, providing the live
+execution backend that enables medium-interaction depth.
+
+\textbf{OT (Operational Technology).} Hardware and software that
+detects or causes changes through direct monitoring and control of
+physical devices, processes, and events in industrial environments.
+OT encompasses PLCs, Remote Terminal Units (RTUs), Human-Machine
+Interfaces (HMIs), and SCADA systems.
+
+\textbf{PLC (Programmable Logic Controller).} A specialized,
+ruggedized computing device used for industrial automation and control.
+PLCs execute user-defined control programs (ladder logic, structured
+text, etc.) in deterministic real-time cycles and interface with
+physical sensors and actuators. In this study, the target emulation
+device is the Siemens S7-1200 CPU~1214C.
+
+\textbf{Proof-of-Concept (PoC).} A demonstration that a proposed
+approach, system, or methodology is technically feasible. This study
+is explicitly framed as a PoC — it demonstrates that a Raspberry
+Pi-based medium-interaction PLC honeypot is achievable and
+measurably superior to a low-interaction baseline, without claiming
+to deliver a production-ready security solution.
+
+\textbf{RFC~1006 / ISO-on-TCP.} An Internet standard (Request for
+Comments 1006) that defines how ISO transport services can be carried
+over TCP/IP networks. S7comm uses RFC~1006 to carry COTP over TCP,
+enabling Siemens PLCs to communicate over standard Ethernet
+infrastructure while preserving the original ISO-based protocol
+structure.
+
+\textbf{Raspberry Pi.} A low-cost, single-board computer developed
+by the Raspberry Pi Foundation. In this study, the Raspberry Pi 4
+Model B (4~GB RAM, quad-core ARM~v8, Gigabit Ethernet) serves as
+the hardware platform for the medium-interaction honeypot.
+
+\textbf{S7comm.} The proprietary application-layer protocol used by
+Siemens S7-series PLCs for programming, monitoring, and data exchange.
+S7comm operates over TCP port~102 using the RFC~1006/COTP transport
+stack. It supports functions including PDU negotiation, System Status
+List (SZL) reads, data block read/write, and CPU control (Run/Stop).
+S7comm has no built-in authentication when the PLC is configured
+without access protection.
+
+\textbf{Siemens S7-1200.} A compact, entry-level Programmable Logic
+Controller in Siemens' SIMATIC product line, widely used in industrial
+automation for applications including machine control, process
+monitoring, and building automation. The specific model emulated in
+this study is the CPU~1214C AC/DC/Rly (article number
+6ES7~214-1BG40-0XB0, firmware V4.5.1).
+
+\textbf{SZL (Systemzustandsliste / System Status List).} A diagnostic
+data structure in Siemens S7 PLCs that contains hardware identity and
+system status information. SZL blocks are read via S7comm using
+specific block IDs (e.g., \texttt{0x001C} for Component Identification,
+\texttt{0x0011} for Module Identification) and are queried by
+reconnaissance tools such as Nmap's \texttt{s7-info.nse} script to
+identify the PLC model, article number, firmware version, and serial
+number without requiring authentication.
+
+\textbf{Three-Tier Comparative Framework.} The evaluation structure
+used in this study, which positions three honeypot/device tiers on
+an interaction depth continuum: (1)~Low-interaction — VMware Conpot
+baseline (192.168.222.129); (2)~Medium-interaction — RPi Honeypot
+(192.168.10.10); and (3)~High-interaction — Real Siemens S7-1200 PLC
+(192.168.10.30). All three tiers are evaluated using the same attacker
+perspective and the same experimental instruments.
+
+\textbf{TSAP (Transport Service Access Point).} A sub-address within
+the COTP layer that identifies which connection slot on a target
+device to establish a session with. Different Siemens PLC models and
+connection types require different TSAP values. The Siemens S7-1200
+uses destination TSAP \texttt{01.00} for PG/PC (Programming Device)
+connections.
+
+\textbf{TTL (Time-To-Live).} A field in the IP packet header that
+specifies the maximum number of router hops a packet may traverse
+before being discarded. The TTL's \emph{initial} value, which is set by the
+sender's OS, is a passive OS fingerprinting signal: Linux defaults
+to 64, while Siemens S7-1200 firmware uses 255. In this study, the
+RPi honeypot's initial TTL is hardened to 255 via
+\texttt{/etc/sysctl.d/99-ttl.conf} to match the real PLC.
+
+\textbf{Welch's t-Test.} A statistical hypothesis test used to
+determine whether the means of two independent samples are
+significantly different when the samples may have unequal variances.
+Used in Experiment~C of this study to compare ICMP RTT mean values
+across the three tiers. Welch's t-test is preferred over Student's
+t-test when variance homogeneity cannot be assumed
+\citep{ruxton2006unequal}.
